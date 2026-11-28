@@ -16,7 +16,7 @@ def test_healthz(client: TestClient) -> None:
     assert res.json()["status"] == "ok"
 
 
-def test_migrations_match_models(app) -> None:  # type: ignore[no-untyped-def]
+def test_migrations_match_models(app) -> None:
     engine = app.state.bookdrill.engine
     with engine.connect() as conn:
         diff = compare_metadata(MigrationContext.configure(conn), SQLModel.metadata)

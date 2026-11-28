@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { api, json } from "../api/client";
 import type { Book as BookT, Section } from "../api/types";
+import { GeneratePanel } from "../components/GeneratePanel";
 import { Badge, Button, Card, ErrorNote, Spinner, formatTokens } from "../components/ui";
 import { go } from "../router";
 import { useLoad } from "../useLoad";
@@ -34,6 +35,8 @@ export function Book({ id }: { id: number }) {
     go("library");
   }
 
+  const onFinished = useCallback(() => reload(), [reload]);
+
   if (!book) return error ? <ErrorNote message={error} /> : <Spinner label="Loading the book…" />;
 
   const enabled = book.sections.filter((s) => s.enabled);
@@ -57,6 +60,8 @@ export function Book({ id }: { id: number }) {
           Check the chapter split before generating: rename, turn off, merge or split sections.
         </p>
       </Card>
+
+      <GeneratePanel bookId={book.id} activeJobId={book.active_job_id} onFinished={onFinished} />
 
       <ErrorNote message={actionError} />
 

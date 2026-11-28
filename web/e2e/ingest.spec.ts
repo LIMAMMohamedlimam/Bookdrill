@@ -34,3 +34,14 @@ test("upload a book, see its TOC, rename a section", async ({ page }) => {
   await dialog.getByRole("button", { name: "Rename" }).click();
   await expect(toc.getByRole("button", { name: "Failover" })).toBeVisible();
 });
+
+test("estimate, generate, and see sections become ready", async ({ page }) => {
+  await page.goto("/#/library");
+  await page.getByTestId("upload-input").setInputFiles(fixtureEpub());
+  await expect(page.getByTestId("toc")).toBeVisible();
+  await page.getByRole("button", { name: "Estimate cost" }).click();
+  await expect(page.getByTestId("estimate")).toContainText("5 sections");
+  await page.getByRole("button", { name: "Start generating" }).click();
+  await expect(page.getByTestId("job-result")).toContainText("Done.", { timeout: 15_000 });
+  await expect(page.getByTestId("toc").getByText("ready")).toHaveCount(5);
+});

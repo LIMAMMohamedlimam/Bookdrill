@@ -12,6 +12,9 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session
 
 from bookdrill.config import AppConfig
+from bookdrill.core.jobs import JobRunner
+from bookdrill.core.pipeline import Pipeline
+from bookdrill.llm.router import LLMRouter
 
 
 @dataclass
@@ -19,6 +22,9 @@ class AppState:
     config: AppConfig
     data_dir: Path
     engine: Engine
+    router: LLMRouter
+    pipeline: Pipeline
+    runner: JobRunner
     extras: dict[str, Any] = field(default_factory=dict)
 
     @property

@@ -53,6 +53,28 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_providers_health(_args: argparse.Namespace) -> int:
+    import asyncio
+
+    from bookdrill.llm.router import LLMRouter
+
+    config, _ = load_config()
+
+    async def run() -> int:
+        router = LLMRouter(config)
+        try:
+            results = await router.health()
+        finally:
+            await router.aclose()
+        for h in results:
+            roles = ", ".join(h.roles) or "unused"
+            status = f"ok ({h.latency_ms} ms)" if h.ok else f"FAIL: {h.error}"
+            print(f"{h.name:<12} {h.adapter:<14} {roles:<24} {status}")
+        return 0 if all(h.ok for h in results if h.roles) else 1
+
+    return asyncio.run(run())
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="bookdrill")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -63,6 +85,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("ingest", help="Parse a book and print the detected TOC (no LLM calls)")
     p.add_argument("file")
     p.set_defaults(func=_cmd_ingest)
+
+    p = sub.add_parser("providers", help="Provider commands")
+    psub = p.add_subparsers(dest="providers_command", required=True)
+    ph = psub.add_parser("health", help="Ping every configured provider")
+    ph.set_defaults(func=_cmd_providers_health)
 
     p = sub.add_parser("serve", help="Run the API")
     p.add_argument("--host", default="127.0.0.1")

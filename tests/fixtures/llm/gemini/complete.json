@@ -1,0 +1,29 @@
+{
+  "responses": [
+    {
+      "status": 200,
+      "json": {
+        "candidates": [
+          {
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "Hello from the model."
+                }
+              ]
+            },
+            "finishReason": "STOP",
+            "index": 0
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 42,
+          "candidatesTokenCount": 7,
+          "totalTokenCount": 49
+        },
+        "modelVersion": "test-model"
+      }
+    }
+  ]
+}

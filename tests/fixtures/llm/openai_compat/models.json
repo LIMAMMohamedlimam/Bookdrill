@@ -1,0 +1,15 @@
+{
+  "responses": [
+    {
+      "status": 200,
+      "json": {
+        "object": "list",
+        "data": [
+          {
+            "id": "test-model"
+          }
+        ]
+      }
+    }
+  ]
+}

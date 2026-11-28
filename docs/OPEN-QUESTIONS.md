@@ -32,3 +32,9 @@ Append one row per decision; humans review these at each milestone.
 | 2026-11-28 | Same file uploaded twice | Matched by SHA-256: the existing book is returned (`created: false`), nothing is parsed again. | M1 |
 | 2026-11-28 | How to split a section in the UI | Pick a paragraph boundary ("Split here") instead of a free character offset; the API still takes `split_at`. | M1 |
 | 2026-11-28 | PDF headings without an outline | Up to 3 font sizes ≥ 1.15× the body size become levels 0–2; a whole-bold short line becomes the next level. Lines repeated on ≥ 30% of pages and bare page numbers are dropped. | M1 |
+| 2026-11-28 | Fallback model | A fallback provider uses its `default_model`; providers without one are skipped as fallbacks. | M2 |
+| 2026-11-28 | How Anthropic returns JSON | Forced tool call with the Pydantic schema as `input_schema` (works on every Claude model). | M2 |
+| 2026-11-28 | What happens to items that fail verification | Stored with status `rejected` (hidden) so the first-pass rate can be measured; only `active` items are ever shown. | M2 |
+| 2026-11-28 | Lesson fails verification | The whole chunk fails and nothing is stored; questions without their lesson would make no sense in a session. | M2 |
+| 2026-11-28 | Example config model ids and prices | deepseek-chat, claude-sonnet-5-5, gpt-5-mini with approximate prices; the owner should check them against each provider's pricing page. | M2 |
+| 2026-11-28 | Expected output tokens per chunk for estimates | generate 2,200, verify 900, fix on 15% of chunks (config `estimate`); chosen to match the PRD's full-book token budget. | M2 |

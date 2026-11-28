@@ -1,6 +1,6 @@
 # Progress
 
-Current milestone: **M2**
+Current milestone: **M3**
 
 Status values: Not started, In progress, Done, Blocked (say why).
 
@@ -8,7 +8,7 @@ Status values: Not started, In progress, Done, Blocked (say why).
 |---|---|---|---|
 | M0 Bootstrap | Done | branch `m0-m5-v1` | Real-phone check of the LAN URL still to do by a human |
 | M1 Ingest | Done | branch `m0-m5-v1` | DDIA TOC accuracy (≥ 95%) must be checked by a human on the real book |
-| M2 LLM layer + generation | Not started | | |
+| M2 LLM layer + generation | Done | branch `m0-m5-v1` | Real providers untested (no keys here): chapter 5 on 2 providers and the ≥ 85% pass rate need a human run |
 | M3 Learning loop | Not started | | |
 | M4 Diagrams + incidents | Not started | | |
 | M5 Harden | Not started | | |
@@ -43,6 +43,8 @@ Status values: Not started, In progress, Done, Blocked (say why).
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M0 dev | n/a | Health shown through the Vite proxy. No real phone yet. |
 
 ## Changelog (newest first)
+- 2026-11-28 — M2 LLM layer + generation. `LLMProvider` protocol; adapters `openai_compat`, `anthropic` (forced tool for JSON), `gemini`, optional `litellm`, and a deterministic `fake`. Shared structured-output strategy (native schema → schema in prompt → repair → one retry with the validation error → fail the item). Router: role → provider/model, per-provider semaphores, exponential backoff honouring Retry-After, fallback chain via `default_model`, prompt overrides, cost per call. Versioned prompts (`generate`, `verify`, `fix`). Pipeline: cache by hash(text + prompt version + model), generate, local quote check, verify, one fix round, store per chunk in one transaction with exact source offsets. Estimate (tokens and $ per role, warnings), spend cap, `llm_calls` log, `/api/costs`. asyncio job runner on the `jobs` table, resumes after a crash without duplicates, stop endpoint. `uv run bookdrill providers health`. Contract suite (30 cases) across the three adapters on recorded responses; opt-in live smoke test. Web: estimate → start → progress → result on the Book screen.
+  - Demo note: with no keys, set every role to a `fake` provider in config.yaml to click through. With keys: `uv run bookdrill providers health`, then Book → Estimate cost → Start generating on one chapter.
 - 2026-11-28 — M1 Ingest. EPUB parser (ebooklib + BeautifulSoup; book TOC with anchor offsets, h1/h2 fallback) and PDF parser (PyMuPDF outline, or font-size/bold heading detection; drops running headers and page numbers; re-flows paragraphs and joins hyphenated words). Sections stored as non-overlapping spans with levels, parents, refs; front matter/index/references off by default. Chunker (1,500–4,000 tokens, sub-heading then paragraph then sentence splits, 10% overlap snapped to sentence starts, offsets kept). `POST/GET/DELETE /api/books`, `GET/PATCH /api/sections/{id}` (rename, on/off, merge with next, split) with re-chunking. `uv run bookdrill ingest <file>`. Web: bottom nav, Library (upload), Book screen with TOC editor and section sheet. Fixture books are built from self-written text in `tests/fixtures/books.py`.
   - Demo note: `uv run bookdrill ingest ~/Books/ddia.epub` prints the TOC; then upload it in Library and compare with the book's contents page.
 - 2026-11-28 — M0 Bootstrap. uv project (Python 3.12, exact pins), ruff, mypy (strict on llm/core), pytest. FastAPI app factory under `/api` with `/api/healthz`, optional shared token. Pydantic config schema with every tunable, `config.example.yaml` (DeepSeek / Claude / OpenAI, Ollama for offline). SQLModel tables for all of doc 05, first Alembic migration, auto-migrate at startup, test that models and migrations match. `web/`: React 19 + Vite + Tailwind 4 + vite-plugin-pwa (manifest, icons, service worker), strict TS, ESLint + Prettier, Vitest, Playwright Pixel 7. `make dev | test | lint | typecheck | e2e | build`. GitHub Actions CI. PR template.

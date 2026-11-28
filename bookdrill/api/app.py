@@ -12,10 +12,14 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from bookdrill import __version__
-from bookdrill.api import books
+from bookdrill.api import books, generation
 from bookdrill.api.state import AppState
 from bookdrill.config import AppConfig, load_config
+from bookdrill.core.jobs import JobRunner
+from bookdrill.core.pipeline import Pipeline
 from bookdrill.db.session import db_url, make_engine, migrate
+from bookdrill.llm.base import LLMProvider
+from bookdrill.llm.router import LLMRouter
 
 log = logging.getLogger("bookdrill")
 
@@ -27,19 +31,33 @@ def healthz() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
 
 
-def create_app(config: AppConfig | None = None, data_dir: Path | None = None) -> FastAPI:
+def create_app(
+    config: AppConfig | None = None,
+    data_dir: Path | None = None,
+    *,
+    providers: dict[str, LLMProvider] | None = None,
+    run_jobs: bool = True,
+) -> FastAPI:
     if config is None or data_dir is None:
         config, data_dir = load_config()
     data_dir.mkdir(parents=True, exist_ok=True)
     (data_dir / "books").mkdir(exist_ok=True)
     url = db_url(data_dir)
     migrate(url)
-    state = AppState(config=config, data_dir=data_dir, engine=make_engine(url))
+    engine = make_engine(url)
+    router = LLMRouter(config, providers)
+    pipeline = Pipeline(engine, router, config)
+    runner = JobRunner(engine, pipeline, config)
+    state = AppState(config, data_dir, engine, router, pipeline, runner)
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI):  # type: ignore[no-untyped-def]
+    async def lifespan(app: FastAPI):
+        if run_jobs:
+            runner.start()
         yield
-        state.engine.dispose()
+        await runner.stop()
+        await router.aclose()
+        engine.dispose()
 
     app = FastAPI(title="BookDrill", version=__version__, lifespan=lifespan)
     app.state.bookdrill = state
@@ -47,7 +65,7 @@ def create_app(config: AppConfig | None = None, data_dir: Path | None = None) ->
     token = config.auth_token()
 
     @app.middleware("http")
-    async def require_token(request: Request, call_next):  # type: ignore[no-untyped-def]
+    async def require_token(request: Request, call_next):
         if token and request.url.path.startswith("/api/") and request.url.path != "/api/healthz":
             sent = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
             if not hmac.compare_digest(sent, token):
@@ -56,6 +74,7 @@ def create_app(config: AppConfig | None = None, data_dir: Path | None = None) ->
 
     app.include_router(health, prefix="/api")
     app.include_router(books.router, prefix="/api")
+    app.include_router(generation.router, prefix="/api")
     return app
 
 

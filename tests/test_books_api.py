@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from tests.conftest import upload
 
 
-def _titles(book: dict) -> list[str]:  # type: ignore[type-arg]
+def _titles(book: dict) -> list[str]:
     return [s["title"] for s in book["sections"]]
 
 
@@ -69,7 +69,7 @@ def test_invalid_edits_are_409(client: TestClient, fixture_files: dict[str, Path
     assert res.status_code == 409
 
 
-def test_delete_book_removes_file(client: TestClient, fixture_files: dict[str, Path], app) -> None:  # type: ignore[no-untyped-def]
+def test_delete_book_removes_file(client: TestClient, fixture_files: dict[str, Path], app) -> None:
     book = upload(client, fixture_files["epub"]).json()["book"]
     files = list(app.state.bookdrill.books_dir.iterdir())
     assert len(files) == 1

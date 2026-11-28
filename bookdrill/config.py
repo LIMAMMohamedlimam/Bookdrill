@@ -26,6 +26,13 @@ class ProviderConfig(_Strict):
     api_key_env: str | None = None
     # Max parallel calls to this provider; None = llm.cloud_concurrency or llm.local_concurrency.
     concurrency: int | None = Field(default=None, ge=1)
+    # Model used when this provider serves as a fallback for a role.
+    default_model: str | None = None
+    # openai_compat only. How to ask for JSON: "schema" (json_schema), "object" (json_object)
+    # or "none" (schema in the prompt only). None = guess from base_url.
+    json_mode: Literal["schema", "object", "none"] | None = None
+    # openai_compat only. OpenAI's newer models want max_completion_tokens. None = guess.
+    token_param: Literal["max_tokens", "max_completion_tokens"] | None = None
 
     @property
     def is_local(self) -> bool:
@@ -42,7 +49,8 @@ class ProviderConfig(_Strict):
 class RoleConfig(_Strict):
     provider: str
     model: str
-    temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    # None = don't send it (some reasoning models only accept their default).
+    temperature: float | None = Field(default=0.0, ge=0.0, le=2.0)
     max_tokens: int = Field(default=4096, ge=1)  # output tokens per call
 
 
@@ -88,6 +96,12 @@ class JobsConfig(_Strict):
     concurrency: int = Field(default=4, ge=1)  # chunks generated in parallel per job
 
 
+class EstimateConfig(_Strict):
+    generate_output_tokens: int = Field(default=2200, ge=1)  # expected output per chunk
+    verify_output_tokens: int = Field(default=900, ge=1)  # expected verify output per chunk
+    fix_rate: float = Field(default=0.15, ge=0.0, le=1.0)  # share of chunks needing a fix call
+
+
 class AppConfig(_Strict):
     providers: dict[str, ProviderConfig]
     roles: RolesConfig
@@ -99,6 +113,7 @@ class AppConfig(_Strict):
     llm: LLMConfig = Field(default_factory=LLMConfig)
     session: SessionConfig = Field(default_factory=SessionConfig)
     jobs: JobsConfig = Field(default_factory=JobsConfig)
+    estimate: EstimateConfig = Field(default_factory=EstimateConfig)
     data_dir: str = "data"  # SQLite file and uploaded books, relative to the config file
     auth_token_env: str | None = None  # env var holding a shared token; unset = no auth
 

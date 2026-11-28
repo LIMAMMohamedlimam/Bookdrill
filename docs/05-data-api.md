@@ -34,6 +34,10 @@ Every path below is under `/api` (e.g. `POST /api/books`), so one proxy rule ser
 | POST | `/items/{id}/flag` | Flag; optional `regenerate: true` |
 | GET | `/stats` | Streak, due count, retention |
 | GET | `/providers/health` | Ping each configured provider |
+| POST | `/jobs/{id}/stop` | Stop a job after the chunks in flight |
+| GET | `/costs` | Spend total, last 30 days, by role and model, cache hits |
+| DELETE | `/books/{id}` | Delete a book, its file and everything generated |
+| GET | `/sections/{id}` | Section with its text (TOC editor, source passages) |
 
 Request and response bodies are Pydantic models, validated on every request.
 

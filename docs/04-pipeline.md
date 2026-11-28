@@ -9,7 +9,14 @@ Generation runs once per section as a background job, is cached by content hash,
 4. **Estimate.** Token count × config pricing → cost shown before you confirm.
 5. **Generate** (role `generate`). One structured call per chunk returns: a lesson (300–500 words, own words), 3–5 MCQs (one correct, plausible distractors, explanation, `source_quote` ≤ 25 words), 3–6 flashcards, 1 optional "explain why" prompt, and 1 diagram spec. Once per chapter, a separate call builds 1–2 incident scenarios from all its sections.
 6. **Verify** (role `verify`, ideally a different model). For each item: is the answer supported by the chunk? Is exactly one option correct? Output `pass | fix | reject` + reason. `fix` gets one regeneration; `reject` is dropped.
-7. **Store.** Items saved with `prompt_version`, `model`, `chunk_hash`. Cache key = hash(chunk_text + prompt_version + model): same key, no call.
+7. **Store.** Items saved with `prompt_version`, `model`, `cache_key`. Cache key = hash(chunk_text + prompt_version + generate model): same key, no call (a `cache_hit` row is still logged).
+
+Details settled in M2:
+- Before verify, each `source_quote` is located in the chunk word by word (case, quotes and dashes ignored); one that isn't found is sent to fix even if verify passed it. The located span is stored as `payload.source` (offsets in the section text), which the "Source" button opens.
+- Verify sees every item of a chunk in one call. Items marked `fix` get one batched fix call (role `generate`, `prompts/fix.md`) and one more verify; anything not passing then is stored as `rejected` (hidden, kept for the pass-rate metric). `payload.verify` records the first and final verdict.
+- If the lesson itself does not pass, nothing from that chunk is stored and the chunk counts as failed; a later run retries it.
+- `insufficient: true` from generate stores a hidden marker so the chunk is a cache hit next time.
+- All items of a chunk are written in one transaction.
 
 ## Prompt rules (in `prompts/*.md`, versioned)
 - Paraphrase; never copy more than one short quote per item.
@@ -25,4 +32,4 @@ Generation runs once per section as a background job, is cached by content hash,
 - **Scoring.** Picking the best path first try = Good; recovering after a wrong turn = Hard; the scenario is rescheduled like a card.
 
 ## Job runner
-No Redis or Celery in v1: an asyncio worker inside the API process reads a `jobs` table (status, progress, error) and survives restarts by resuming `pending` chunks. The UI polls progress every 2 s. See ADR-0003.
+No Redis or Celery in v1: an asyncio worker inside the API process reads a `jobs` table (status, progress, error) and survives restarts by resuming `pending` chunks. The UI polls progress every 2 s. See ADR-0003. Chunks run `jobs.concurrency` at a time in a TaskGroup; before each chunk its expected cost is reserved against the job's cap, and a chunk that would cross the cap stops the job (`stopped`, with the reason). `POST /api/jobs/{id}/stop` stops after the chunks in flight.

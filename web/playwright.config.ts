@@ -5,6 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "e2e",
   timeout: 30_000,
+  workers: 1, // one shared API server and database
   use: { baseURL: "http://127.0.0.1:5174" },
   projects: [{ name: "pixel7", use: { ...devices["Pixel 7"] } }],
   webServer: [

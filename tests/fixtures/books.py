@@ -96,7 +96,7 @@ def long_paragraphs(count: int, words: int = 120) -> list[str]:
     return out
 
 
-def _flatten(sections: list[FixtureSection], level: int = 0):  # type: ignore[no-untyped-def]
+def _flatten(sections: list[FixtureSection], level: int = 0):
     for s in sections:
         yield level, s
         yield from _flatten(s.children, level + 1)
@@ -111,7 +111,7 @@ def build_epub(path: Path, sections: list[FixtureSection] | None = None) -> Path
     book.add_author("Test Author")
 
     chapters = []
-    toc: list = []  # type: ignore[type-arg]
+    toc: list = []
     for ci, chapter in enumerate(sections):
         fname = f"ch{ci}.xhtml"
         body = [f"<h1>{chapter.title}</h1>"] + [f"<p>{p}</p>" for p in chapter.paragraphs]

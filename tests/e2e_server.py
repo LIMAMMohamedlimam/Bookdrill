@@ -16,7 +16,7 @@ from bookdrill.config import AppConfig
 from tests.conftest import TEST_CONFIG
 
 
-def build_app(data_dir: Path):  # type: ignore[no-untyped-def]
+def build_app(data_dir: Path):
     app = create_app(AppConfig.model_validate(TEST_CONFIG), data_dir)
     try:
         from tests.seed import seed_sample_book

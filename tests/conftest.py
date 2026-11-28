@@ -9,6 +9,7 @@ from sqlmodel import Session
 
 from bookdrill.api.app import create_app
 from bookdrill.config import AppConfig
+from bookdrill.llm.adapters.fake import FakeProvider
 
 TEST_CONFIG = {
     "providers": {
@@ -38,18 +39,23 @@ def config() -> AppConfig:
 
 
 @pytest.fixture
-def app(tmp_path: Path, config: AppConfig):  # type: ignore[no-untyped-def]
-    return create_app(config, tmp_path / "data")
+def fakes() -> dict[str, FakeProvider]:
+    return {"fake": FakeProvider("fake"), "fake2": FakeProvider("fake2")}
 
 
 @pytest.fixture
-def client(app) -> Iterator[TestClient]:  # type: ignore[no-untyped-def]
+def app(tmp_path: Path, config: AppConfig, fakes: dict[str, FakeProvider]):
+    return create_app(config, tmp_path / "data", providers=dict(fakes))
+
+
+@pytest.fixture
+def client(app) -> Iterator[TestClient]:
     with TestClient(app) as c:
         yield c
 
 
 @pytest.fixture
-def session(app) -> Iterator[Session]:  # type: ignore[no-untyped-def]
+def session(app) -> Iterator[Session]:
     with Session(app.state.bookdrill.engine) as s:
         yield s
 
@@ -67,6 +73,6 @@ def fixture_files(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     }
 
 
-def upload(client: TestClient, path: Path):  # type: ignore[no-untyped-def]
+def upload(client: TestClient, path: Path):
     with path.open("rb") as f:
         return client.post("/api/books", files={"file": (path.name, f)})
