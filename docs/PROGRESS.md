@@ -1,13 +1,13 @@
 # Progress
 
-Current milestone: **M1**
+Current milestone: **M2**
 
 Status values: Not started, In progress, Done, Blocked (say why).
 
 | Milestone | Status | PR / commit | Notes |
 |---|---|---|---|
 | M0 Bootstrap | Done | branch `m0-m5-v1` | Real-phone check of the LAN URL still to do by a human |
-| M1 Ingest | Not started | | |
+| M1 Ingest | Done | branch `m0-m5-v1` | DDIA TOC accuracy (≥ 95%) must be checked by a human on the real book |
 | M2 LLM layer + generation | Not started | | |
 | M3 Learning loop | Not started | | |
 | M4 Diagrams + incidents | Not started | | |
@@ -39,9 +39,12 @@ Status values: Not started, In progress, Done, Blocked (say why).
 ## Device log
 | Date | Device | Browser / mode | Build | Session load | Notes |
 |---|---|---|---|---|---|
+| 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M1 dev | n/a | Upload EPUB → TOC → rename via sheet (e2e). Screens checked at 412 px: no overflow, no console errors. |
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M0 dev | n/a | Health shown through the Vite proxy. No real phone yet. |
 
 ## Changelog (newest first)
+- 2026-11-28 — M1 Ingest. EPUB parser (ebooklib + BeautifulSoup; book TOC with anchor offsets, h1/h2 fallback) and PDF parser (PyMuPDF outline, or font-size/bold heading detection; drops running headers and page numbers; re-flows paragraphs and joins hyphenated words). Sections stored as non-overlapping spans with levels, parents, refs; front matter/index/references off by default. Chunker (1,500–4,000 tokens, sub-heading then paragraph then sentence splits, 10% overlap snapped to sentence starts, offsets kept). `POST/GET/DELETE /api/books`, `GET/PATCH /api/sections/{id}` (rename, on/off, merge with next, split) with re-chunking. `uv run bookdrill ingest <file>`. Web: bottom nav, Library (upload), Book screen with TOC editor and section sheet. Fixture books are built from self-written text in `tests/fixtures/books.py`.
+  - Demo note: `uv run bookdrill ingest ~/Books/ddia.epub` prints the TOC; then upload it in Library and compare with the book's contents page.
 - 2026-11-28 — M0 Bootstrap. uv project (Python 3.12, exact pins), ruff, mypy (strict on llm/core), pytest. FastAPI app factory under `/api` with `/api/healthz`, optional shared token. Pydantic config schema with every tunable, `config.example.yaml` (DeepSeek / Claude / OpenAI, Ollama for offline). SQLModel tables for all of doc 05, first Alembic migration, auto-migrate at startup, test that models and migrations match. `web/`: React 19 + Vite + Tailwind 4 + vite-plugin-pwa (manifest, icons, service worker), strict TS, ESLint + Prettier, Vitest, Playwright Pixel 7. `make dev | test | lint | typecheck | e2e | build`. GitHub Actions CI. PR template.
   - Demo note: `uv sync && pnpm --dir web install && make dev`, open the "Network" URL Vite prints on your phone (same Wi-Fi or Tailscale): it shows "API ok".
 - 2026-11-28 — Owner answered Q1–Q5: local first; OpenAI, Anthropic and DeepSeek keys; book-order roadmap with any lesson opened directly; v2 template order; simulated cost units.

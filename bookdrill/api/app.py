@@ -12,6 +12,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from bookdrill import __version__
+from bookdrill.api import books
 from bookdrill.api.state import AppState
 from bookdrill.config import AppConfig, load_config
 from bookdrill.db.session import db_url, make_engine, migrate
@@ -54,6 +55,7 @@ def create_app(config: AppConfig | None = None, data_dir: Path | None = None) ->
         return await call_next(request)
 
     app.include_router(health, prefix="/api")
+    app.include_router(books.router, prefix="/api")
     return app
 
 

@@ -26,6 +26,7 @@ TEST_CONFIG = {
         "fake-verify": {"input": 3.0, "output": 15.0},
     },
     "llm": {"backoff_base_s": 0.0, "max_retries": 2},
+    "chunking": {"min_section_tokens": 50},
 }
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -51,3 +52,21 @@ def client(app) -> Iterator[TestClient]:  # type: ignore[no-untyped-def]
 def session(app) -> Iterator[Session]:  # type: ignore[no-untyped-def]
     with Session(app.state.bookdrill.engine) as s:
         yield s
+
+
+@pytest.fixture(scope="session")
+def fixture_files(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
+    from tests.fixtures.books import build_epub, build_pdf, build_scanned_pdf
+
+    d = tmp_path_factory.mktemp("books")
+    return {
+        "epub": build_epub(d / "notes.epub"),
+        "pdf": build_pdf(d / "notes.pdf"),
+        "pdf_no_outline": build_pdf(d / "notes-plain.pdf", outline=False),
+        "scanned": build_scanned_pdf(d / "scan.pdf"),
+    }
+
+
+def upload(client: TestClient, path: Path):  # type: ignore[no-untyped-def]
+    with path.open("rb") as f:
+        return client.post("/api/books", files={"file": (path.name, f)})

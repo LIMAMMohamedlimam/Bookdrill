@@ -4,8 +4,8 @@ Generation runs once per section as a background job, is cached by content hash,
 
 ## Stages
 1. **Parse.** EPUB via ebooklib + BeautifulSoup (uses the book's own TOC/nav). PDF via PyMuPDF: use the embedded outline if present; else detect headings from font size and bold runs. Output: Book → Chapter → Section with clean text, page/anchor refs.
-2. **Review TOC.** You merge, split or rename sections in the UI before any LLM call. Drop front matter, index and references by default.
-3. **Chunk.** One section = one generation unit, target 1,500–4,000 tokens. Longer sections split on sub-headings, then paragraphs, with 10% overlap. Each chunk keeps `section_id` and character offsets so items can link back.
+2. **Review TOC.** You merge, split or rename sections in the UI before any LLM call. Drop front matter, index and references by default (titles such as Preface, Contents, Acknowledgments, Index, References, Bibliography, and their children). A section's span runs from its heading to the next heading at any level. Merging or splitting a section that already has generated items is refused.
+3. **Chunk.** One section = one generation unit, target 1,500–4,000 tokens. Longer sections split on sub-headings, then paragraphs, with 10% overlap. Each chunk keeps `section_id` and character offsets so items can link back. Sections under `chunking.min_section_tokens` (default 150) are marked "short" in the TOC and skipped by generation; merge them into a neighbour to include them.
 4. **Estimate.** Token count × config pricing → cost shown before you confirm.
 5. **Generate** (role `generate`). One structured call per chunk returns: a lesson (300–500 words, own words), 3–5 MCQs (one correct, plausible distractors, explanation, `source_quote` ≤ 25 words), 3–6 flashcards, 1 optional "explain why" prompt, and 1 diagram spec. Once per chapter, a separate call builds 1–2 incident scenarios from all its sections.
 6. **Verify** (role `verify`, ideally a different model). For each item: is the answer supported by the chunk? Is exactly one option correct? Output `pass | fix | reject` + reason. `fix` gets one regeneration; `reject` is dropped.

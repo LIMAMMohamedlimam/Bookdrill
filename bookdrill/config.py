@@ -66,6 +66,7 @@ class ChunkingConfig(_Strict):
     min_tokens: int = Field(default=1500, ge=100)  # smaller sections are still one chunk
     max_tokens: int = Field(default=4000, ge=200)  # split sections longer than this
     overlap: float = Field(default=0.10, ge=0.0, le=0.5)  # fraction of a chunk repeated in the next
+    min_section_tokens: int = Field(default=150, ge=0)  # shorter sections are not generated
 
 
 class LLMConfig(_Strict):

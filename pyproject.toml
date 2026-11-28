@@ -52,6 +52,11 @@ exclude = ["bookdrill/db/migrations/"]
 module = ["bookdrill.llm.*", "bookdrill.core.*"]
 strict = true
 
+[[tool.mypy.overrides]]
+# PyMuPDF ships partial type hints.
+module = ["bookdrill.core.parse.pdf", "tests.fixtures.books"]
+disallow_untyped_calls = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

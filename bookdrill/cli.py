@@ -30,12 +30,39 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_ingest(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from bookdrill.core.chunking import estimate_tokens
+    from bookdrill.core.parse import ParseError, parse_book
+
+    config, _ = load_config()
+    try:
+        book = parse_book(Path(args.file))
+    except ParseError as exc:
+        print(f"Can't parse {args.file}: {exc}", file=sys.stderr)
+        return 1
+    print(f"{book.title} — {book.author or 'unknown author'} ({book.format})")
+    total = 0
+    for s in book.sections:
+        tokens = estimate_tokens(book.section_text(s), config.llm.chars_per_token)
+        total += tokens if s.enabled else 0
+        mark = " " if s.enabled else "-"
+        print(f"{mark} {'  ' * s.level}{s.title}  [{tokens:,} tok, {s.ref or ''}]")
+    print(f"{len(book.sections)} sections, {total:,} tokens enabled. '-' = disabled by default.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="bookdrill")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("migrate", help="Create or upgrade the database")
     p.set_defaults(func=_cmd_migrate)
+
+    p = sub.add_parser("ingest", help="Parse a book and print the detected TOC (no LLM calls)")
+    p.add_argument("file")
+    p.set_defaults(func=_cmd_ingest)
 
     p = sub.add_parser("serve", help="Run the API")
     p.add_argument("--host", default="127.0.0.1")

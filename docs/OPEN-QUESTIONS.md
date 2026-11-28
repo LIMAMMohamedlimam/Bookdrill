@@ -28,3 +28,7 @@ Append one row per decision; humans review these at each milestone.
 | 2026-11-28 | How to keep pins at least two weeks old | `[tool.uv] exclude-newer` in pyproject and `minimumReleaseAge` in `web/pnpm-workspace.yaml`. | M0 |
 | 2026-11-28 | Client routing | A 20-line hash router (`#/book/3`) instead of a router dependency; works from any static host. | M0 |
 | 2026-11-28 | e2e backend | `tests/e2e_server.py` starts the API on a temp dir with the fake provider; Playwright starts it and Vite. | M0 |
+| 2026-11-28 | Which sections count as front matter? | Cover, title page, copyright, dedication, contents, preface, foreword, acknowledgments, about the author, index, references, bibliography, glossary, notes, and everything nested under them; all can be turned back on. | M1 |
+| 2026-11-28 | Same file uploaded twice | Matched by SHA-256: the existing book is returned (`created: false`), nothing is parsed again. | M1 |
+| 2026-11-28 | How to split a section in the UI | Pick a paragraph boundary ("Split here") instead of a free character offset; the API still takes `split_at`. | M1 |
+| 2026-11-28 | PDF headings without an outline | Up to 3 font sizes ≥ 1.15× the body size become levels 0–2; a whole-bold short line becomes the next level. Lines repeated on ≥ 30% of pages and bare page numbers are dropped. | M1 |
