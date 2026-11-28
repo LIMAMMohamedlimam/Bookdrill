@@ -124,3 +124,98 @@ class CostsOut(BaseModel):
     failed_calls: int
     by_role: list[CostLine]
     by_model: list[CostLine]
+
+
+class CardOut(BaseModel):
+    id: int
+    due: datetime
+    state: int
+    reps: int
+    lapses: int
+
+
+class ItemOut(BaseModel):
+    id: int
+    type: str
+    payload: dict[str, object]
+    source_quote: str | None
+    status: str
+    card: CardOut | None = None
+
+
+class QueueItemOut(BaseModel):
+    card_id: int
+    item: ItemOut
+    section_title: str
+    book_title: str
+
+
+class LessonSummary(BaseModel):
+    id: int
+    title: str
+    section_id: int
+    section_title: str
+    book_id: int
+    book_title: str
+    question_count: int
+    opened_at: datetime | None
+
+
+class LessonOut(LessonSummary):
+    body: str
+    questions: list[ItemOut]
+
+
+class TodayOut(BaseModel):
+    due: list[QueueItemOut]
+    due_total: int
+    new_lesson: LessonSummary | None
+    reviewed_today: int
+    opened_today: int
+    lessons_left: int  # not yet opened, in all books
+
+
+class OpenLessonOut(BaseModel):
+    lesson: LessonOut
+    queue: list[QueueItemOut]  # its questions, due now
+
+
+class ReviewIn(BaseModel):
+    card_id: int
+    rating: int | None = Field(default=None, ge=1, le=4)
+    answer: str | None = Field(default=None, max_length=5000)
+    duration_ms: int | None = Field(default=None, ge=0)
+    client_id: str | None = Field(default=None, max_length=64)
+    reviewed_at: datetime | None = None
+
+
+class ReviewOut(BaseModel):
+    card: CardOut
+    rating: int
+    correct: bool | None
+    interval_days: float
+
+
+class SourceOut(BaseModel):
+    item_id: int
+    book_title: str
+    section_title: str
+    ref: str | None
+    text: str
+    start: int
+    end: int
+
+
+class RoadmapLesson(BaseModel):
+    id: int
+    title: str
+    status: Literal["new", "seen", "skipped"]
+    questions: int
+    due: int
+
+
+class RoadmapSection(BaseModel):
+    section_id: int
+    title: str
+    level: int
+    lessons: list[RoadmapLesson]

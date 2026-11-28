@@ -29,7 +29,11 @@ Every path below is under `/api` (e.g. `POST /api/books`), so one proxy rule ser
 | POST | `/books/{id}/estimate` | Token and cost estimate for selected sections |
 | POST | `/books/{id}/generate` | Start a generation job |
 | GET | `/jobs/{id}` | Job progress |
-| GET | `/session/today` | Due reviews + next new lesson |
+| GET | `/session/today` | Due reviews + next new lesson (`day_start`, `extra`) |
+| GET | `/lessons/{id}` | Lesson text and its questions |
+| POST | `/lessons/{id}/open` | Mark opened, create its cards, return them as a queue |
+| GET | `/items/{id}/source` | Section text with the item's source span |
+| GET | `/books/{id}/roadmap` | Lessons in book order with status (new / seen / skipped) and due counts |
 | POST | `/reviews` | Submit answer and rating, returns next due date |
 | POST | `/items/{id}/flag` | Flag; optional `regenerate: true` |
 | GET | `/stats` | Streak, due count, retention |

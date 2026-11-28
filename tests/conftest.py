@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -76,3 +77,24 @@ def fixture_files(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
 def upload(client: TestClient, path: Path):
     with path.open("rb") as f:
         return client.post("/api/books", files={"file": (path.name, f)})
+
+
+def wait_job(client: TestClient, job_id: int, timeout: float = 15.0) -> Any:
+    import time
+
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        job = client.get(f"/api/jobs/{job_id}").json()
+        if job["status"] not in ("pending", "running"):
+            return job
+        time.sleep(0.05)
+    raise AssertionError(f"job {job_id} did not finish")
+
+
+@pytest.fixture
+def generated(client: TestClient, fixture_files: dict[str, Path]) -> Any:
+    """The fixture EPUB, uploaded and fully generated with the fake provider."""
+    book = upload(client, fixture_files["epub"]).json()["book"]
+    job = client.post(f"/api/books/{book['id']}/generate", json={}).json()
+    assert wait_job(client, job["id"])["status"] == "done"
+    return client.get(f"/api/books/{book['id']}").json()

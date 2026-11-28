@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { api, json } from "../api/client";
 import type { Book as BookT, Section } from "../api/types";
 import { GeneratePanel } from "../components/GeneratePanel";
+import { Roadmap } from "../components/Roadmap";
 import { Badge, Button, Card, ErrorNote, Spinner, formatTokens } from "../components/ui";
 import { go } from "../router";
 import { useLoad } from "../useLoad";
@@ -63,36 +64,44 @@ export function Book({ id }: { id: number }) {
 
       <GeneratePanel bookId={book.id} activeJobId={book.active_job_id} onFinished={onFinished} />
 
+      <Roadmap bookId={book.id} version={book.generated_count} />
+
       <ErrorNote message={actionError} />
 
-      <ul className="divide-y divide-line rounded-2xl border border-line bg-card" data-testid="toc">
-        {book.sections.map((s) => (
-          <li
-            key={s.id}
-            className="flex items-center gap-2 py-1 pr-2"
-            style={{ paddingLeft: 8 + s.level * 16 }}
-          >
-            <input
-              type="checkbox"
-              aria-label={`Include ${s.title}`}
-              checked={s.enabled}
-              onChange={(e) => void patch(s, { enabled: e.target.checked })}
-              className="size-5 shrink-0 accent-brand"
-            />
-            <button
-              className={`min-h-11 flex-1 text-left ${s.enabled ? "" : "text-muted line-through"} ${s.level === 0 ? "font-medium" : ""}`}
-              onClick={() => setOpen(s)}
+      <details open={book.generated_count === 0} className="space-y-2">
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Table of contents</summary>
+        <ul
+          className="divide-y divide-line rounded-2xl border border-line bg-card"
+          data-testid="toc"
+        >
+          {book.sections.map((s) => (
+            <li
+              key={s.id}
+              className="flex items-center gap-2 py-1 pr-2"
+              style={{ paddingLeft: 8 + s.level * 16 }}
             >
-              {s.title}
-            </button>
-            <span className="flex shrink-0 gap-1">
-              {s.lesson_count > 0 && <Badge tone="good">ready</Badge>}
-              {s.enabled && s.too_short && <Badge tone="accent">short</Badge>}
-              <Badge>{formatTokens(s.token_count)}</Badge>
-            </span>
-          </li>
-        ))}
-      </ul>
+              <input
+                type="checkbox"
+                aria-label={`Include ${s.title}`}
+                checked={s.enabled}
+                onChange={(e) => void patch(s, { enabled: e.target.checked })}
+                className="size-5 shrink-0 accent-brand"
+              />
+              <button
+                className={`min-h-11 flex-1 text-left ${s.enabled ? "" : "text-muted line-through"} ${s.level === 0 ? "font-medium" : ""}`}
+                onClick={() => setOpen(s)}
+              >
+                {s.title}
+              </button>
+              <span className="flex shrink-0 gap-1">
+                {s.lesson_count > 0 && <Badge tone="good">ready</Badge>}
+                {s.enabled && s.too_short && <Badge tone="accent">short</Badge>}
+                <Badge>{formatTokens(s.token_count)}</Badge>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </details>
 
       <Button variant="danger" onClick={() => void remove()}>
         Delete book

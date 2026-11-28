@@ -38,3 +38,7 @@ Append one row per decision; humans review these at each milestone.
 | 2026-11-28 | Lesson fails verification | The whole chunk fails and nothing is stored; questions without their lesson would make no sense in a session. | M2 |
 | 2026-11-28 | Example config model ids and prices | deepseek-chat, claude-sonnet-5-5, gpt-5-mini with approximate prices; the owner should check them against each provider's pricing page. | M2 |
 | 2026-11-28 | Expected output tokens per chunk for estimates | generate 2,200, verify 900, fix on 15% of chunks (config `estimate`); chosen to match the PRD's full-book token budget. | M2 |
+| 2026-11-28 | Markdown rendering | A ~100-line renderer that builds React elements instead of a Markdown dependency: no new runtime dep, and model output can never inject HTML. | M3 |
+| 2026-11-28 | When do a lesson's questions become cards? | When the lesson is opened, all due immediately. Unopened lessons create no due cards. | M3 |
+| 2026-11-28 | Which day counts as today? | The client's local midnight, sent as `day_start` (UTC midnight if absent). | M3 |
+| 2026-11-28 | Re-showing missed cards in a session | Only cards answered Again come back, once, at the end. FSRS's 10-minute learning step after Good does not re-queue. | M3 |

@@ -89,6 +89,8 @@ class LLMConfig(_Strict):
 
 class SessionConfig(_Strict):
     max_due_cards: int = Field(default=20, ge=1)  # due reviews per daily session
+    desired_retention: float = Field(default=0.9, gt=0.5, lt=1.0)  # FSRS target recall probability
+    new_lessons_per_day: int = Field(default=1, ge=0)  # offered by Today; more on request
 
 
 class JobsConfig(_Strict):

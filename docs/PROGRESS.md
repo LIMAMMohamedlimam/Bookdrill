@@ -1,6 +1,6 @@
 # Progress
 
-Current milestone: **M3**
+Current milestone: **M4**
 
 Status values: Not started, In progress, Done, Blocked (say why).
 
@@ -9,7 +9,7 @@ Status values: Not started, In progress, Done, Blocked (say why).
 | M0 Bootstrap | Done | branch `m0-m5-v1` | Real-phone check of the LAN URL still to do by a human |
 | M1 Ingest | Done | branch `m0-m5-v1` | DDIA TOC accuracy (≥ 95%) must be checked by a human on the real book |
 | M2 LLM layer + generation | Done | branch `m0-m5-v1` | Real providers untested (no keys here): chapter 5 on 2 providers and the ≥ 85% pass rate need a human run |
-| M3 Learning loop | Not started | | |
+| M3 Learning loop | Done | branch `m0-m5-v1` | Load time < 2 s on a real Android phone still to check by a human |
 | M4 Diagrams + incidents | Not started | | |
 | M5 Harden | Not started | | |
 
@@ -39,10 +39,13 @@ Status values: Not started, In progress, Done, Blocked (say why).
 ## Device log
 | Date | Device | Browser / mode | Build | Session load | Notes |
 |---|---|---|---|---|---|
+| 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M3 dev | n/a | Today → lesson → questions → source sheet; roadmap → later lesson (e2e). Screens checked at 412 px, no console errors. |
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M1 dev | n/a | Upload EPUB → TOC → rename via sheet (e2e). Screens checked at 412 px: no overflow, no console errors. |
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M0 dev | n/a | Health shown through the Vite proxy. No real phone yet. |
 
 ## Changelog (newest first)
+- 2026-11-28 — M3 Learning loop. FSRS (`fsrs` 6, default parameters, no fuzzing) behind `core/scheduler.py`. Cards created when a lesson is opened. `GET /api/session/today` (due first, capped, oldest first; then the next unopened lesson in book order; local `day_start`; `extra` for one more), `POST /api/reviews` (server-graded MCQs, wrong = Again, `client_id` dedupe, backdating up to 7 days), lesson, open, source and roadmap endpoints. Web: Today (reviews → lesson → its questions → done), Lesson screen for out-of-order lessons, card views for MCQ / flashcard / open question with rating buttons and a Source sheet that highlights the quote, Roadmap on the Book screen, Settings (provider health, spending, access token). Built-in Markdown renderer.
+  - Demo note: generate one chapter, open Today → Start. Answer one MCQ wrong (it comes back at the end) and one right with Easy; Settings shows the spend.
 - 2026-11-28 — M2 LLM layer + generation. `LLMProvider` protocol; adapters `openai_compat`, `anthropic` (forced tool for JSON), `gemini`, optional `litellm`, and a deterministic `fake`. Shared structured-output strategy (native schema → schema in prompt → repair → one retry with the validation error → fail the item). Router: role → provider/model, per-provider semaphores, exponential backoff honouring Retry-After, fallback chain via `default_model`, prompt overrides, cost per call. Versioned prompts (`generate`, `verify`, `fix`). Pipeline: cache by hash(text + prompt version + model), generate, local quote check, verify, one fix round, store per chunk in one transaction with exact source offsets. Estimate (tokens and $ per role, warnings), spend cap, `llm_calls` log, `/api/costs`. asyncio job runner on the `jobs` table, resumes after a crash without duplicates, stop endpoint. `uv run bookdrill providers health`. Contract suite (30 cases) across the three adapters on recorded responses; opt-in live smoke test. Web: estimate → start → progress → result on the Book screen.
   - Demo note: with no keys, set every role to a `fake` provider in config.yaml to click through. With keys: `uv run bookdrill providers health`, then Book → Estimate cost → Start generating on one chapter.
 - 2026-11-28 — M1 Ingest. EPUB parser (ebooklib + BeautifulSoup; book TOC with anchor offsets, h1/h2 fallback) and PDF parser (PyMuPDF outline, or font-size/bold heading detection; drops running headers and page numbers; re-flows paragraphs and joins hyphenated words). Sections stored as non-overlapping spans with levels, parents, refs; front matter/index/references off by default. Chunker (1,500–4,000 tokens, sub-heading then paragraph then sentence splits, 10% overlap snapped to sentence starts, offsets kept). `POST/GET/DELETE /api/books`, `GET/PATCH /api/sections/{id}` (rename, on/off, merge with next, split) with re-chunking. `uv run bookdrill ingest <file>`. Web: bottom nav, Library (upload), Book screen with TOC editor and section sheet. Fixture books are built from self-written text in `tests/fixtures/books.py`.
