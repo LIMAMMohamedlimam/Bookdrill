@@ -67,6 +67,7 @@ def estimate_book(
         chunks=est.chunks,
         cached_chunks=est.cached_chunks,
         skipped_short=est.skipped_short,
+        incident_chapters=est.incident_chapters,
         roles=[RoleEstimateOut(**r.__dict__) for r in est.roles],
         total_usd=round(est.total_usd, 4),
         cap_usd=est.cap_usd,
@@ -95,8 +96,13 @@ def generate_book(
     job = Job(
         book_id=book_id,
         kind="generate",
-        total=len(est.chunk_ids),
-        params={"chunk_ids": est.chunk_ids, "cap_usd": est.cap_usd, "estimate_usd": est.total_usd},
+        total=len(est.chunk_ids) + len(est.chapters),
+        params={
+            "chunk_ids": est.chunk_ids,
+            "chapters": {str(k): v for k, v in est.chapters.items()},
+            "cap_usd": est.cap_usd,
+            "estimate_usd": est.total_usd,
+        },
     )
     session.add(job)
     session.commit()

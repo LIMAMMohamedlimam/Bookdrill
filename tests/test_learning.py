@@ -24,7 +24,7 @@ def test_first_session_offers_the_first_lesson(client: TestClient, generated: An
     t = _today(client)
     assert t["due"] == [] and t["due_total"] == 0
     assert t["new_lesson"]["section_title"] == "Leaders and Followers"
-    assert t["new_lesson"]["question_count"] == 7
+    assert t["new_lesson"]["question_count"] == 8
     assert t["lessons_left"] == 5
 
 
@@ -34,13 +34,13 @@ def test_opening_a_lesson_queues_its_questions(client: TestClient, generated: An
     assert opened["lesson"]["opened_at"] is not None
     assert len(opened["lesson"]["body"].split()) > 100
     types = [q["item"]["type"] for q in opened["queue"]]
-    assert types == ["mcq"] * 3 + ["flashcard"] * 3 + ["open"]
+    assert types == ["mcq"] * 3 + ["flashcard"] * 3 + ["open", "diagram_q"]
     # Re-opening does not create more cards.
-    assert len(_open(client, lesson["id"])["queue"]) == 7
+    assert len(_open(client, lesson["id"])["queue"]) == 8
 
     t = _today(client)
     assert t["opened_today"] == 1 and t["new_lesson"] is None
-    assert t["due_total"] == 7
+    assert t["due_total"] == 8
     extra = _today(client, extra=True)
     assert extra["new_lesson"]["section_title"] == "Handling Node Outages"
 
@@ -103,7 +103,7 @@ def test_due_cards_come_first_capped_and_oldest_first(
         s.commit()
         oldest = cards[0].id
     t = _today(client)
-    assert t["due_total"] == 14 and len(t["due"]) == 5
+    assert t["due_total"] == 16 and len(t["due"]) == 5
     assert t["due"][0]["card_id"] == oldest
 
 
@@ -111,18 +111,24 @@ def test_out_of_order_lesson_is_skipped_by_today(client: TestClient, generated: 
     roadmap = client.get(f"/api/books/{generated['id']}/roadmap").json()
     titles = [s["title"] for s in roadmap]
     assert titles == [
+        "Replication",
         "Leaders and Followers",
         "Handling Node Outages",
         "Problems with Replication Lag",
+        "Partitioning",
         "Partitioning of Key-Value Data",
         "Rebalancing Partitions",
     ]
-    third = roadmap[2]["lessons"][0]
+    by_title = {s["title"]: s for s in roadmap}
+    assert by_title["Replication"]["lessons"] == []
+    assert by_title["Replication"]["incidents"][0]["status"] == "locked"
+    third = by_title["Problems with Replication Lag"]["lessons"][0]
     _open(client, third["id"])
     roadmap = client.get(f"/api/books/{generated['id']}/roadmap").json()
-    assert roadmap[2]["lessons"][0]["status"] == "seen"
-    assert roadmap[2]["lessons"][0]["due"] == 7
-    assert roadmap[0]["lessons"][0]["status"] == "new"
+    by_title = {s["title"]: s for s in roadmap}
+    assert by_title["Problems with Replication Lag"]["lessons"][0]["status"] == "seen"
+    assert by_title["Problems with Replication Lag"]["lessons"][0]["due"] == 8
+    assert by_title["Leaders and Followers"]["lessons"][0]["status"] == "new"
     # Today counts it as today's lesson; tomorrow the next one is Leaders, not the third.
     tomorrow = (datetime.now(UTC) + timedelta(days=1)).replace(hour=0, minute=0).isoformat()
     next_day = _today(client, day_start=tomorrow)

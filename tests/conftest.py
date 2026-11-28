@@ -29,6 +29,7 @@ TEST_CONFIG = {
     },
     "llm": {"backoff_base_s": 0.0, "max_retries": 2},
     "chunking": {"min_section_tokens": 50},
+    "incidents": {"min_chapter_tokens": 200},
 }
 
 FIXTURES = Path(__file__).parent / "fixtures"

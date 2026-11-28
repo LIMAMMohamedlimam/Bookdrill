@@ -42,3 +42,7 @@ Append one row per decision; humans review these at each milestone.
 | 2026-11-28 | When do a lesson's questions become cards? | When the lesson is opened, all due immediately. Unopened lessons create no due cards. | M3 |
 | 2026-11-28 | Which day counts as today? | The client's local midnight, sent as `day_start` (UTC midnight if absent). | M3 |
 | 2026-11-28 | Re-showing missed cards in a session | Only cards answered Again come back, once, at the end. FSRS's 10-minute learning step after Good does not re-queue. | M3 |
+| 2026-11-28 | Diagram layout library | A built-in layered SVG layout (~150 lines) instead of Mermaid or React Flow: no runtime dependency, small bundle, readable at phone width. | M4 |
+| 2026-11-28 | Distractors for "what goes here?" | The model names 1–2 key nodes and 3 wrong labels for each in the diagram spec; verify checks them with the diagram. | M4 |
+| 2026-11-28 | When an incident becomes a card | When every lesson of its chapter has been opened; the roadmap can play it earlier. | M4 |
+| 2026-11-28 | Incident recovery | A wrong choice can lead to a recovery step, or end badly and offer Try again; both count as Hard if the player finishes on a best ending. | M4 |

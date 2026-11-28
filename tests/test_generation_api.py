@@ -47,10 +47,10 @@ def test_generate_job_runs_and_rerun_makes_zero_calls(
 ) -> None:
     book = _book(client, fixture_files)
     job = client.post(f"/api/books/{book['id']}/generate", json={}).json()
-    assert job["status"] == "pending" and job["total"] == 5
+    assert job["status"] == "pending" and job["total"] == 7  # 5 chunks + 2 chapters
     done = _wait(client, job["id"])
     assert done["status"] == "done", done
-    assert done["progress"] == 5 and done["stats"]["items"] == 40
+    assert done["progress"] == 7 and done["stats"]["items"] == 52  # 50 + 2 incidents
     assert done["spent_usd"] > 0
     refreshed = client.get(f"/api/books/{book['id']}").json()
     assert refreshed["generated_count"] == 5
@@ -58,12 +58,13 @@ def test_generate_job_runs_and_rerun_makes_zero_calls(
     calls = len(fakes["fake"].calls)
     est = client.post(f"/api/books/{book['id']}/estimate", json={}).json()
     assert est["cached_chunks"] == 5 and est["total_usd"] == 0
+    assert est["incident_chapters"] == 2
     again = _wait(client, client.post(f"/api/books/{book['id']}/generate", json={}).json()["id"])
     assert again["status"] == "done" and again["spent_usd"] == 0
     assert len(fakes["fake"].calls) == calls
 
     costs = client.get("/api/costs").json()
-    assert costs["calls"] == calls and costs["cache_hits"] == 5
+    assert costs["calls"] == calls and costs["cache_hits"] == 7
     assert {line["key"] for line in costs["by_role"]} == {"generate", "verify"}
 
 
@@ -100,7 +101,7 @@ def test_selected_sections_only(client: TestClient, fixture_files: dict[str, Pat
     job = client.post(
         f"/api/books/{book['id']}/generate", json={"section_ids": [leaders["id"]]}
     ).json()
-    assert job["total"] == 1
+    assert job["total"] == 2  # its chunk + its chapter's incident
     assert _wait(client, job["id"])["status"] == "done"
 
 

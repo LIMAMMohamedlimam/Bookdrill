@@ -6,25 +6,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-SOURCE_QUOTE_MAX_WORDS = 25  # PRD: one short quote per item
+from bookdrill.core.schemas.base import Sourced
+from bookdrill.core.schemas.diagrams import DiagramSpec
+
 LESSON_MIN_WORDS = 150  # PRD asks for 300–500; validation is looser so retries stay rare
 LESSON_MAX_WORDS = 800
-
-
-class Sourced(BaseModel):
-    source_quote: str = Field(
-        description="Words copied exactly from the text that support the answer, at most 25 words."
-    )
-
-    @field_validator("source_quote")
-    @classmethod
-    def _short_quote(cls, v: str) -> str:
-        v = v.strip().strip('"“”')
-        if not v:
-            raise ValueError("source_quote must not be empty")
-        if len(v.split()) > SOURCE_QUOTE_MAX_WORDS:
-            raise ValueError(f"source_quote must be at most {SOURCE_QUOTE_MAX_WORDS} words")
-        return v
 
 
 class Lesson(BaseModel):
@@ -79,6 +65,9 @@ class GenerateOutput(BaseModel):
     mcqs: list[MCQ] = Field(default_factory=list, description="3–5 questions.")
     flashcards: list[Flashcard] = Field(default_factory=list, description="3–6 cards.")
     open_question: OpenPrompt | None = None
+    diagram: DiagramSpec | None = Field(
+        default=None, description="A small diagram of the passage's main mechanism."
+    )
 
     @model_validator(mode="after")
     def _complete(self) -> GenerateOutput:
@@ -109,6 +98,7 @@ class FixedItem(BaseModel):
     mcq: MCQ | None = None
     flashcard: Flashcard | None = None
     open_question: OpenPrompt | None = None
+    diagram: DiagramSpec | None = None
 
 
 class FixedItems(BaseModel):

@@ -16,7 +16,8 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session, col, select
 
 from bookdrill.config import AppConfig
-from bookdrill.core.estimate import chunk_cost
+from bookdrill.core.estimate import chunk_cost, incident_cost
+from bookdrill.core.incidents import IncidentGenerator
 from bookdrill.core.pipeline import ChunkOutcome, Pipeline
 from bookdrill.db.models import Chunk, Job
 
@@ -33,10 +34,17 @@ class _RunState:
 
 
 class JobRunner:
-    def __init__(self, engine: Engine, pipeline: Pipeline, config: AppConfig) -> None:
+    def __init__(
+        self,
+        engine: Engine,
+        pipeline: Pipeline,
+        config: AppConfig,
+        incidents: IncidentGenerator | None = None,
+    ) -> None:
         self.engine = engine
         self.pipeline = pipeline
         self.config = config
+        self.incidents = incidents or IncidentGenerator(engine, pipeline.router, config)
         self._wake = asyncio.Event()
         self._task: asyncio.Task[None] | None = None
 
@@ -92,9 +100,12 @@ class JobRunner:
             if job is None or job.status not in ACTIVE:
                 return
             chunk_ids: list[int] = list(job.params.get("chunk_ids", []))
+            chapters: dict[int, int] = {
+                int(k): int(v) for k, v in (job.params.get("chapters") or {}).items()
+            }  # chapter id → tokens
             cap = float(job.params.get("cap_usd", self.config.jobs.spend_cap_usd))
             job.status = "running"
-            job.total = len(chunk_ids)
+            job.total = len(chunk_ids) + len(chapters)
             job.progress = 0
             s.add(job)
             s.commit()
@@ -133,9 +144,23 @@ class JobRunner:
             for cid in chunk_ids:
                 group.create_task(one(cid))
 
+        # Incidents need the whole chapter, so they run after its chunks.
+        for chapter_id, chapter_tokens in chapters.items():
+            if state.stop or self._stop_requested(job_id):
+                state.stop = state.stop or "Stopped."
+                break
+            expected = incident_cost(self.pipeline.router, self.config, chapter_tokens)
+            if state.spent + expected > cap:
+                state.stop = f"Spend cap of ${cap:.2f} reached; the rest was not generated."
+                break
+            outcome = await self.incidents.process_chapter(chapter_id, job_id)
+            state.spent += outcome.cost_usd
+            self._record(job_id, outcome, stats, errors, state.spent)
+
+        total = len(chunk_ids) + len(chapters)
         if state.stop:
             self._finish(job_id, "stopped", state.stop)
-        elif chunk_ids and stats["failed"] == len(chunk_ids):
+        elif total and stats["failed"] == total:
             self._finish(job_id, "failed", errors[0] if errors else "Every chunk failed.")
         else:
             summary = f"{stats['failed']} chunk(s) failed: {errors[0]}" if errors else None

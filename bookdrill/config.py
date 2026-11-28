@@ -98,6 +98,14 @@ class JobsConfig(_Strict):
     concurrency: int = Field(default=4, ge=1)  # chunks generated in parallel per job
 
 
+class IncidentsConfig(_Strict):
+    per_chapter: int = Field(default=1, ge=0, le=2)  # scenarios per chapter; 0 turns them off
+    min_chapter_tokens: int = Field(default=1500, ge=0)  # smaller chapters get none
+    max_input_tokens: int = Field(default=24000, ge=1000)  # chapter text sent, trimmed per section
+    output_tokens: int = Field(default=2500, ge=1)  # expected output, for estimates
+    verify_output_tokens: int = Field(default=400, ge=1)  # expected verify output, for estimates
+
+
 class EstimateConfig(_Strict):
     generate_output_tokens: int = Field(default=2200, ge=1)  # expected output per chunk
     verify_output_tokens: int = Field(default=900, ge=1)  # expected verify output per chunk
@@ -116,6 +124,7 @@ class AppConfig(_Strict):
     session: SessionConfig = Field(default_factory=SessionConfig)
     jobs: JobsConfig = Field(default_factory=JobsConfig)
     estimate: EstimateConfig = Field(default_factory=EstimateConfig)
+    incidents: IncidentsConfig = Field(default_factory=IncidentsConfig)
     data_dir: str = "data"  # SQLite file and uploaded books, relative to the config file
     auth_token_env: str | None = None  # env var holding a shared token; unset = no auth
 

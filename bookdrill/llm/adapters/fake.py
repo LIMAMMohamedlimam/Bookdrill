@@ -60,8 +60,28 @@ def fake_generate(text: str) -> dict[str, Any]:
         {"front": f"Complete: {' '.join(s.split()[:5])}…", "back": s, "source_quote": _quote(s)}
         for s in pick[:3]
     ]
+    words = [w.strip(".,;:").lower() for w in " ".join(sents).split() if len(w) > 5]
+    labels = list(dict.fromkeys(words))[:8] or ["client", "leader", "follower", "replica"]
+    while len(labels) < 4:
+        labels.append(f"part {len(labels) + 1}")
+    nodes = [
+        {"id": f"n{i}", "label": label.capitalize(), "explanation": pick[i % len(pick)]}
+        for i, label in enumerate(labels[:4])
+    ]
+    diagram = {
+        "title": "How the parts connect",
+        "nodes": nodes,
+        "edges": [
+            {"source": "n0", "target": "n1", "label": "sends"},
+            {"source": "n1", "target": "n2", "label": "copies"},
+            {"source": "n1", "target": "n3", "label": ""},
+        ],
+        "quiz": [{"node_id": "n1", "distractors": ["Load balancer", "Cache", "Queue"]}],
+        "source_quote": _quote(pick[0]),
+    }
     return {
         "insufficient": False,
+        "diagram": diagram,
         "lesson": {"title": " ".join(pick[0].split()[:6]), "body": " ".join(body_words)},
         "mcqs": mcqs,
         "flashcards": cards,
@@ -71,6 +91,93 @@ def fake_generate(text: str) -> dict[str, Any]:
             "key_points": [pick[0]],
             "source_quote": _quote(pick[0]),
         },
+    }
+
+
+def fake_incident(text: str) -> dict[str, Any]:
+    sents = _sentences(text)
+    s = [sents[i % len(sents)] for i in range(4)]
+    return {
+        "insufficient": False,
+        "scenarios": [
+            {
+                "title": "Stale reads after a failover",
+                "alert": "Users report that their own updates disappear",
+                "symptoms": ["Reads return old values", "Replication lag graph is spiking"],
+                "start": "s1",
+                "steps": [
+                    {
+                        "id": "s1",
+                        "prompt": "You are paged. What do you check first?",
+                        "choices": [
+                            {
+                                "id": "s1-a",
+                                "text": "Check replication lag on the followers",
+                                "outcome": "Lag is several minutes.",
+                                "explanation": s[0],
+                                "best": True,
+                                "next": "s2",
+                            },
+                            {
+                                "id": "s1-b",
+                                "text": "Restart every node at once",
+                                "outcome": "Writes are lost and the outage grows.",
+                                "explanation": s[1],
+                                "best": False,
+                                "next": None,
+                            },
+                        ],
+                    },
+                    {
+                        "id": "s2",
+                        "prompt": "Lag is high. How do you stop users seeing stale data?",
+                        "choices": [
+                            {
+                                "id": "s2-a",
+                                "text": "Read the user's own data from the leader",
+                                "outcome": "Users see their updates again.",
+                                "explanation": s[2],
+                                "best": True,
+                                "next": None,
+                            },
+                            {
+                                "id": "s2-b",
+                                "text": "Add more followers",
+                                "outcome": "Lag gets worse while they catch up.",
+                                "explanation": s[3],
+                                "best": False,
+                                "next": "s3",
+                            },
+                        ],
+                    },
+                    {
+                        "id": "s3",
+                        "prompt": "The new followers are still catching up. Now what?",
+                        "choices": [
+                            {
+                                "id": "s3-a",
+                                "text": "Route the user's reads to the leader",
+                                "outcome": "Stale reads stop.",
+                                "explanation": s[2],
+                                "best": True,
+                                "next": None,
+                            },
+                            {
+                                "id": "s3-b",
+                                "text": "Wait it out",
+                                "outcome": "Complaints keep coming.",
+                                "explanation": s[3],
+                                "best": False,
+                                "next": None,
+                            },
+                        ],
+                    },
+                ],
+                "resolution": "Read-your-writes from the leader until lag recovers.",
+                "concepts": ["replication lag", "read-your-writes"],
+                "source_quote": _quote(s[0]),
+            }
+        ],
     }
 
 
@@ -102,6 +209,8 @@ class FakeProvider:
             return json.dumps(fake_verify(items[-1] if items else "[]"))
         if name == "FixedItems":
             return json.dumps({"items": []})
+        if name == "IncidentOutput":
+            return json.dumps(fake_incident(text))
         return "OK"
 
     async def complete(self, req: CompletionRequest) -> CompletionResult:

@@ -132,4 +132,5 @@ export type RoadmapSection = {
     questions: number;
     due: number;
   }[];
+  incidents: { id: number; title: string; status: "locked" | "ready" | "played" }[];
 };

@@ -1,6 +1,6 @@
 ---
 name: generate
-version: 1
+version: 2
 ---
 ## system
 You write study material from a passage of a technical book the reader owns.
@@ -21,6 +21,7 @@ Write, from the text below:
 - "mcqs": 3–5 multiple-choice questions, each with 4 options, exactly one correct ("correct_index", 0-based), an explanation, and a source_quote.
 - "flashcards": 3–6 cards (front: a question or prompt; back: a short answer), each with a source_quote.
 - "open_question": one "explain why" question with a model answer, 1–5 key points a good answer must make, and a source_quote.
+- "diagram": a small graph of the passage's main mechanism or flow: 3–12 nodes (short labels, a one- or two-sentence explanation each), edges with optional 1–3 word labels, a source_quote, and "quiz": 1–2 key nodes, each with 3 plausible but wrong labels for that box. Leave it out only if the passage has no mechanism to draw.
 
 <text>
 {{text}}

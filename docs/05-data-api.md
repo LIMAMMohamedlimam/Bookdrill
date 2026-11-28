@@ -33,7 +33,9 @@ Every path below is under `/api` (e.g. `POST /api/books`), so one proxy rule ser
 | GET | `/lessons/{id}` | Lesson text and its questions |
 | POST | `/lessons/{id}/open` | Mark opened, create its cards, return them as a queue |
 | GET | `/items/{id}/source` | Section text with the item's source span |
-| GET | `/books/{id}/roadmap` | Lessons in book order with status (new / seen / skipped) and due counts |
+| GET | `/books/{id}/roadmap` | Lessons in book order with status (new / seen / skipped) and due counts; incidents per chapter (locked / ready / played) |
+| GET | `/items/{id}` | One active item with its card |
+| POST | `/incidents/{id}/play` | Make an incident a card now and return it |
 | POST | `/reviews` | Submit answer and rating, returns next due date |
 | POST | `/items/{id}/flag` | Flag; optional `regenerate: true` |
 | GET | `/stats` | Streak, due count, retention |

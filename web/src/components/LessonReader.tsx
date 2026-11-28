@@ -1,11 +1,14 @@
 import { useState } from "react";
 import type { Lesson } from "../api/types";
+import { DiagramView } from "./DiagramView";
+import type { Diagram } from "./diagramLayout";
 import { Markdown } from "./Markdown";
 import { SourceSheet } from "./SourceSheet";
 import { Card } from "./ui";
 
 export function LessonReader({ lesson }: { lesson: Lesson }) {
   const [showSource, setShowSource] = useState(false);
+  const diagrams = lesson.questions.filter((q) => q.type === "diagram");
   return (
     <Card className="space-y-3" data-testid="lesson">
       <div className="flex items-start justify-between gap-2">
@@ -20,6 +23,11 @@ export function LessonReader({ lesson }: { lesson: Lesson }) {
         </button>
       </div>
       <Markdown source={lesson.body} />
+      {diagrams.map((d) => (
+        <div key={d.id} className="border-t border-line pt-3">
+          <DiagramView diagram={d.payload as unknown as Diagram} />
+        </div>
+      ))}
       {showSource && <SourceSheet itemId={lesson.id} onClose={() => setShowSource(false)} />}
     </Card>
   );

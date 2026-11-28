@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, col, func, select
@@ -17,6 +18,7 @@ from bookdrill.api.schemas import (
     QueueItemOut,
     ReviewIn,
     ReviewOut,
+    RoadmapIncident,
     RoadmapLesson,
     RoadmapSection,
     SourceOut,
@@ -27,6 +29,7 @@ from bookdrill.core.learning import (
     LearningError,
     QueueEntry,
     children,
+    ensure_card,
     introduce_lesson,
     lesson_order,
     queue_entries,
@@ -34,6 +37,7 @@ from bookdrill.core.learning import (
     today,
     utc_day_start,
 )
+from bookdrill.core.pipeline import CARD_TYPES
 from bookdrill.core.scheduler import aware
 from bookdrill.db.models import Book, Card, Item, Section
 
@@ -90,7 +94,7 @@ def lesson_summary(session: Session, lesson: Item) -> LessonSummary:
         section_title=section.title,
         book_id=book.id or 0,
         book_title=book.title,
-        question_count=len(children(session, lesson.id or 0)),
+        question_count=sum(c.type in CARD_TYPES for c in children(session, lesson.id or 0)),
         opened_at=aware(lesson.opened_at),
     )
 
@@ -210,35 +214,77 @@ def get_source(item_id: int, session: Session = Depends(get_session)) -> SourceO
 def get_roadmap(book_id: int, session: Session = Depends(get_session)) -> list[RoadmapSection]:
     get_book_or_404(session, book_id)
     now = now_utc()
-    sections: dict[int, RoadmapSection] = {}
+    lessons_by_section: dict[int, list[Item]] = {}
     for lesson in session.exec(lesson_order().where(Section.book_id == book_id)):
-        section = session.get(Section, lesson.section_id)
-        assert section is not None and section.id is not None
-        kids = children(session, lesson.id or 0)
-        kid_ids = [k.id for k in kids]
-        due = session.exec(
-            select(func.count())
-            .select_from(Card)
-            .where(col(Card.item_id).in_(kid_ids), Card.due <= now)
-        ).one()
-        status = (
-            "skipped"
-            if lesson.payload.get("skipped")
-            else ("seen" if lesson.opened_at is not None else "new")
-        )
-        entry = sections.setdefault(
-            section.id,
-            RoadmapSection(
-                section_id=section.id, title=section.title, level=section.level, lessons=[]
-            ),
-        )
-        entry.lessons.append(
-            RoadmapLesson(
-                id=lesson.id or 0,
-                title=str(lesson.payload.get("title", section.title)),
-                status=status,
-                questions=len(kids),
-                due=int(due),
+        lessons_by_section.setdefault(lesson.section_id, []).append(lesson)
+    incidents_by_section: dict[int, list[Item]] = {}
+    for inc in session.exec(
+        select(Item)
+        .join(Section, col(Section.id) == Item.section_id)
+        .where(Section.book_id == book_id, Item.type == "incident", Item.status == "active")
+        .order_by(col(Item.id))
+    ):
+        incidents_by_section.setdefault(inc.section_id, []).append(inc)
+
+    out: list[RoadmapSection] = []
+    sections = session.exec(
+        select(Section).where(Section.book_id == book_id).order_by(col(Section.position))
+    )
+    for section in sections:
+        sid = section.id or 0
+        if sid not in lessons_by_section and sid not in incidents_by_section:
+            continue
+        entry = RoadmapSection(section_id=sid, title=section.title, level=section.level, lessons=[])
+        for lesson in lessons_by_section.get(sid, []):
+            kids = children(session, lesson.id or 0)
+            due = session.exec(
+                select(func.count())
+                .select_from(Card)
+                .where(col(Card.item_id).in_([k.id for k in kids]), Card.due <= now)
+            ).one()
+            status: Literal["new", "seen", "skipped"] = (
+                "skipped"
+                if lesson.payload.get("skipped")
+                else ("seen" if lesson.opened_at is not None else "new")
             )
-        )
-    return list(sections.values())
+            entry.lessons.append(
+                RoadmapLesson(
+                    id=lesson.id or 0,
+                    title=str(lesson.payload.get("title", section.title)),
+                    status=status,
+                    questions=sum(k.type in CARD_TYPES for k in kids),
+                    due=int(due),
+                )
+            )
+        for inc in incidents_by_section.get(sid, []):
+            card = session.exec(select(Card).where(Card.item_id == inc.id)).first()
+            inc_status: Literal["locked", "ready", "played"] = (
+                "locked" if card is None else ("played" if card.reps > 0 else "ready")
+            )
+            entry.incidents.append(
+                RoadmapIncident(
+                    id=inc.id or 0, title=str(inc.payload.get("title", "")), status=inc_status
+                )
+            )
+        out.append(entry)
+    return out
+
+
+@router.get("/items/{item_id}", response_model=ItemOut)
+def get_item(item_id: int, session: Session = Depends(get_session)) -> ItemOut:
+    item = session.get(Item, item_id)
+    if item is None or item.status != "active":
+        raise HTTPException(404, "Item not found.")
+    return item_out(session, item)
+
+
+@router.post("/incidents/{item_id}/play", response_model=QueueItemOut)
+def play_incident(item_id: int, session: Session = Depends(get_session)) -> QueueItemOut:
+    """Play an incident now, even before its chapter is finished: it becomes a card."""
+    item = session.get(Item, item_id)
+    if item is None or item.type != "incident" or item.status != "active":
+        raise HTTPException(404, "Incident not found.")
+    card = ensure_card(session, item, now_utc())
+    session.commit()
+    session.refresh(card)
+    return queue_out(session, queue_entries(session, [card]))[0]

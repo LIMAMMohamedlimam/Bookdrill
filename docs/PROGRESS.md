@@ -1,6 +1,6 @@
 # Progress
 
-Current milestone: **M4**
+Current milestone: **M5**
 
 Status values: Not started, In progress, Done, Blocked (say why).
 
@@ -10,7 +10,7 @@ Status values: Not started, In progress, Done, Blocked (say why).
 | M1 Ingest | Done | branch `m0-m5-v1` | DDIA TOC accuracy (≥ 95%) must be checked by a human on the real book |
 | M2 LLM layer + generation | Done | branch `m0-m5-v1` | Real providers untested (no keys here): chapter 5 on 2 providers and the ≥ 85% pass rate need a human run |
 | M3 Learning loop | Done | branch `m0-m5-v1` | Load time < 2 s on a real Android phone still to check by a human |
-| M4 Diagrams + incidents | Not started | | |
+| M4 Diagrams + incidents | Done | branch `m0-m5-v1` | A DDIA chapter with a real model still to check by a human |
 | M5 Harden | Not started | | |
 
 ## Pinned versions (fill in at M0, update on upgrades)
@@ -39,11 +39,14 @@ Status values: Not started, In progress, Done, Blocked (say why).
 ## Device log
 | Date | Device | Browser / mode | Build | Session load | Notes |
 |---|---|---|---|---|---|
+| 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M4 dev | n/a | Diagram tap-to-explain; incident wrong turn → try again → finish → saved (e2e). Checked at 412 px, no console errors. |
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M3 dev | n/a | Today → lesson → questions → source sheet; roadmap → later lesson (e2e). Screens checked at 412 px, no console errors. |
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M1 dev | n/a | Upload EPUB → TOC → rename via sheet (e2e). Screens checked at 412 px: no overflow, no console errors. |
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M0 dev | n/a | Health shown through the Vite proxy. No real phone yet. |
 
 ## Changelog (newest first)
+- 2026-11-28 — M4 Diagrams + incidents. Diagram spec (≤ 12 nodes, validated edges, 1–2 quiz nodes with distractors) in the generate call (prompt v2), verified with the other items, turned into `diagram_q` cards. Incident scenario schema with structural validation (depth ≤ 4, no loops, all steps reachable, one best choice per step), per-chapter generation after chunks with verify and one fix, cached by chapter text. Incidents unlock when a chapter's lessons are all opened, or can be played early; server-side scoring Good / Hard / Again. Estimates include incident calls. Web: SVG diagram view with tap-to-explain, hidden-box diagram cards, incident player with try-again and give-up, incidents placed after their chapter in the roadmap.
+  - Demo note: generate a chapter, open its first lesson (diagram under the text, tap a box), then from the roadmap play "Incident: …" and take a wrong turn first.
 - 2026-11-28 — M3 Learning loop. FSRS (`fsrs` 6, default parameters, no fuzzing) behind `core/scheduler.py`. Cards created when a lesson is opened. `GET /api/session/today` (due first, capped, oldest first; then the next unopened lesson in book order; local `day_start`; `extra` for one more), `POST /api/reviews` (server-graded MCQs, wrong = Again, `client_id` dedupe, backdating up to 7 days), lesson, open, source and roadmap endpoints. Web: Today (reviews → lesson → its questions → done), Lesson screen for out-of-order lessons, card views for MCQ / flashcard / open question with rating buttons and a Source sheet that highlights the quote, Roadmap on the Book screen, Settings (provider health, spending, access token). Built-in Markdown renderer.
   - Demo note: generate one chapter, open Today → Start. Answer one MCQ wrong (it comes back at the end) and one right with Easy; Settings shows the spend.
 - 2026-11-28 — M2 LLM layer + generation. `LLMProvider` protocol; adapters `openai_compat`, `anthropic` (forced tool for JSON), `gemini`, optional `litellm`, and a deterministic `fake`. Shared structured-output strategy (native schema → schema in prompt → repair → one retry with the validation error → fail the item). Router: role → provider/model, per-provider semaphores, exponential backoff honouring Retry-After, fallback chain via `default_model`, prompt overrides, cost per call. Versioned prompts (`generate`, `verify`, `fix`). Pipeline: cache by hash(text + prompt version + model), generate, local quote check, verify, one fix round, store per chunk in one transaction with exact source offsets. Estimate (tokens and $ per role, warnings), spend cap, `llm_calls` log, `/api/costs`. asyncio job runner on the `jobs` table, resumes after a crash without duplicates, stop endpoint. `uv run bookdrill providers health`. Contract suite (30 cases) across the three adapters on recorded responses; opt-in live smoke test. Web: estimate → start → progress → result on the Book screen.

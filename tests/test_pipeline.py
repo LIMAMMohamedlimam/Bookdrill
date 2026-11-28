@@ -55,12 +55,14 @@ async def test_stores_lesson_and_children_with_exact_sources(
     pipeline, chunk, section = _setup(client, app, fixture_files)
     outcome = await pipeline.process_chunk(chunk.id)  # type: ignore[arg-type]
     assert outcome.status == "stored", outcome.error
-    assert outcome.items == 8 and outcome.passed_first == 8
+    assert outcome.items == 10 and outcome.passed_first == 9
     items = _items(app, chunk.id)  # type: ignore[arg-type]
-    assert [i.type for i in items] == ["lesson"] + ["mcq"] * 3 + ["flashcard"] * 3 + ["open"]
+    assert [i.type for i in items] == (
+        ["lesson"] + ["mcq"] * 3 + ["flashcard"] * 3 + ["open", "diagram", "diagram_q"]
+    )
     lesson = items[0]
     assert all(i.parent_id == lesson.id for i in items[1:])
-    assert all(i.status == "active" and i.prompt_version == "generate@1" for i in items)
+    assert all(i.status == "active" and i.prompt_version == "generate@2" for i in items)
     for item in items[1:]:
         src = item.payload["source"]
         passage = section.text[src["start"] : src["end"]]
@@ -85,7 +87,7 @@ async def test_second_run_makes_zero_calls(
         hits = s.exec(select(LLMCall).where(LLMCall.cache_hit == True)).all()  # noqa: E712
     assert len(hits) == 1
     # A new prompt version is a cache miss.
-    pipeline.generate_prompt = replace(pipeline.generate_prompt, version="2")
+    pipeline.generate_prompt = replace(pipeline.generate_prompt, version="99")
     assert (await pipeline.process_chunk(chunk.id)).status == "stored"  # type: ignore[arg-type]
 
 
@@ -101,7 +103,7 @@ async def test_rejected_item_is_kept_hidden(
         _verify({"mcq-2": ("reject", "needs outside facts")}),
     ]
     outcome = await pipeline.process_chunk(chunk.id)  # type: ignore[arg-type]
-    assert outcome.items == 7 and outcome.passed_first == 7
+    assert outcome.items == 9 and outcome.passed_first == 8
     mcq2 = [i for i in _items(app, chunk.id) if i.type == "mcq"][1]  # type: ignore[arg-type]
     assert mcq2.status == "rejected" and mcq2.verify_reason == "needs outside facts"
 
@@ -124,7 +126,7 @@ async def test_bad_quote_is_fixed_once_then_verified(
         _verify({}),
     ]
     outcome = await pipeline.process_chunk(chunk.id)  # type: ignore[arg-type]
-    assert outcome.items == 8 and outcome.passed_first == 7
+    assert outcome.items == 10 and outcome.passed_first == 8
     mcq1 = next(i for i in _items(app, chunk.id) if i.type == "mcq")  # type: ignore[arg-type]
     assert mcq1.status == "active"
     assert mcq1.payload["verify"] == {"first": "fix", "final": "pass"}
@@ -144,7 +146,7 @@ async def test_failed_fix_is_rejected(
         json.dumps({"items": []}),
     ]
     outcome = await pipeline.process_chunk(chunk.id)  # type: ignore[arg-type]
-    assert outcome.items == 7
+    assert outcome.items == 9
     card = next(i for i in _items(app, chunk.id) if i.type == "flashcard")  # type: ignore[arg-type]
     assert card.status == "rejected" and "not fixed" in (card.verify_reason or "")
 

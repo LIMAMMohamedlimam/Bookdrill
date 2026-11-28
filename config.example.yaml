@@ -40,6 +40,7 @@ llm: { max_retries: 3, backoff_base_s: 1.0, timeout_s: 120, cloud_concurrency: 4
 session: { max_due_cards: 20 }
 jobs: { spend_cap_usd: 3.0, concurrency: 4 }
 estimate: { generate_output_tokens: 2200, verify_output_tokens: 900, fix_rate: 0.15 }
+incidents: { per_chapter: 1, min_chapter_tokens: 1500, max_input_tokens: 24000 }
 
 data_dir: data
 auth_token_env: null   # set to e.g. BOOKDRILL_TOKEN to require a shared token

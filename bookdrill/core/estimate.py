@@ -8,6 +8,12 @@ from sqlmodel import Session, col, select
 
 from bookdrill.config import AppConfig, RoleName
 from bookdrill.core.chunking import estimate_tokens
+from bookdrill.core.incidents import (
+    IncidentGenerator,
+    chapter_sections,
+    chapter_text,
+    plan_chapters,
+)
 from bookdrill.core.pipeline import Pipeline
 from bookdrill.db.models import Chunk, Section
 from bookdrill.llm.router import LLMRouter
@@ -39,6 +45,8 @@ class Estimate:
     cap_usd: float
     warnings: list[str] = field(default_factory=list)
     chunk_ids: list[int] = field(default_factory=list)  # chunks a job would process, in order
+    chapters: dict[int, int] = field(default_factory=dict)  # incident chapters → tokens
+    incident_chapters: int = 0
 
 
 def plan_chunks(
@@ -99,6 +107,25 @@ def chunk_cost(pipeline: Pipeline, router: LLMRouter, config: AppConfig, tokens:
     return total
 
 
+def incident_tokens(config: AppConfig, chapter_tokens: int) -> dict[str, tuple[int, int]]:
+    inc = config.incidents
+    overhead = 600  # prompt + schema
+    gen_in = overhead + chapter_tokens + 800
+    ver_in = overhead + chapter_tokens + inc.output_tokens
+    return {
+        "generate": (gen_in, inc.output_tokens),
+        "verify": (ver_in, inc.verify_output_tokens),
+    }
+
+
+def incident_cost(router: LLMRouter, config: AppConfig, chapter_tokens: int) -> float:
+    total = 0.0
+    for role, (i, o) in incident_tokens(config, chapter_tokens).items():
+        model = router.routes(role)[0].model  # type: ignore[arg-type]
+        total += router.cost(model, i, o)[0]
+    return total
+
+
 def estimate(
     session: Session,
     pipeline: Pipeline,
@@ -116,6 +143,20 @@ def estimate(
         roles[role] = RoleEstimate(role, route.provider, route.model)
     for c in todo:
         for role, (i, o) in chunk_tokens(pipeline, config, c.token_count).items():
+            roles[role].input_tokens += i
+            roles[role].output_tokens += o
+    generator = IncidentGenerator(pipeline.engine, router, config)
+    chapters: dict[int, int] = {}
+    for plan in plan_chapters(session, sections, config):
+        chapters[plan.chapter_id] = plan.tokens
+        chapter = session.get(Section, plan.chapter_id)
+        if chapter is None:
+            continue
+        max_chars = int(config.incidents.max_input_tokens * config.llm.chars_per_token)
+        text = chapter_text(chapter_sections(session, chapter), max_chars)
+        if generator.is_cached(session, plan.chapter_id, text):
+            continue
+        for role, (i, o) in incident_tokens(config, plan.tokens).items():
             roles[role].input_tokens += i
             roles[role].output_tokens += o
     warnings: list[str] = []
@@ -146,4 +187,6 @@ def estimate(
         cap_usd=cap,
         warnings=warnings,
         chunk_ids=[c.id for c in chunks if c.id is not None],
+        chapters=chapters,
+        incident_chapters=len(chapters),
     )

@@ -25,13 +25,13 @@ test("daily session: read a lesson, answer its questions, open a source", async 
   await sheet.getByRole("button", { name: "Close" }).click();
 
   await card.getByRole("button", { name: "Good" }).click();
-  await expect(page.getByText("2 / 7")).toBeVisible();
+  await expect(page.getByText("2 / 8")).toBeVisible();
 });
 
 test("open a later lesson from the roadmap", async ({ page }) => {
   await generatedBook(page);
   const roadmap = page.getByTestId("roadmap");
-  await roadmap.getByRole("link").nth(3).click();
+  await roadmap.getByRole("link").filter({ hasNotText: "Incident" }).nth(3).click();
   await expect(page.getByTestId("lesson")).toBeVisible();
   await page.getByRole("button", { name: /Practice/ }).click();
   await expect(page.getByTestId("card")).toBeVisible();

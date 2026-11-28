@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -10,8 +11,9 @@ from sqlmodel import Session, col, func, select
 from sqlmodel.sql.expression import SelectOfScalar
 
 from bookdrill.config import AppConfig
+from bookdrill.core.incidents import chapter_of, chapter_sections
 from bookdrill.core.pipeline import CARD_TYPES
-from bookdrill.core.scheduler import AGAIN, GOOD, apply_review, aware, make_scheduler
+from bookdrill.core.scheduler import AGAIN, GOOD, HARD, apply_review, aware, make_scheduler
 from bookdrill.db.models import Book, Card, Chunk, Item, Review, Section
 
 MAX_REVIEW_BACKDATE = timedelta(days=7)  # offline reviews older than this are dated now
@@ -75,22 +77,54 @@ def children(session: Session, lesson_id: int) -> list[Item]:
     )
 
 
+def ensure_card(session: Session, item: Item, now: datetime) -> Card:
+    card = session.exec(select(Card).where(Card.item_id == item.id)).first()
+    if card is None:
+        card = Card(item_id=item.id or 0, due=now)
+        session.add(card)
+        session.flush()
+    return card
+
+
+def unlock_incidents(session: Session, lesson: Item, now: datetime) -> list[Card]:
+    """When every lesson of a chapter has been opened, its incidents become cards."""
+    section = session.get(Section, lesson.section_id)
+    if section is None:
+        return []
+    chapter = chapter_of(session, section)
+    section_ids = [s.id for s in chapter_sections(session, chapter)]
+    lessons = session.exec(
+        select(Item).where(
+            col(Item.section_id).in_(section_ids), Item.type == "lesson", Item.status == "active"
+        )
+    ).all()
+    if any(lsn.opened_at is None for lsn in lessons):
+        return []
+    incidents = session.exec(
+        select(Item).where(
+            Item.section_id == chapter.id, Item.type == "incident", Item.status == "active"
+        )
+    ).all()
+    return [ensure_card(session, inc, now) for inc in incidents]
+
+
 def introduce_lesson(session: Session, lesson: Item, now: datetime) -> list[Card]:
-    """Mark a lesson opened and create a card (due now) for each of its questions."""
+    """Mark a lesson opened and create a card (due now) for each of its questions.
+
+    If that completes the chapter, its incident scenarios are unlocked too.
+    """
     if lesson.type != "lesson":
         raise LearningError("Only lessons can be opened.")
     if lesson.opened_at is None:
         lesson.opened_at = now
         session.add(lesson)
-    cards = []
-    for child in children(session, lesson.id or 0):
-        if child.type not in CARD_TYPES:
-            continue
-        card = session.exec(select(Card).where(Card.item_id == child.id)).first()
-        if card is None:
-            card = Card(item_id=child.id or 0, due=now)
-            session.add(card)
-        cards.append(card)
+    cards = [
+        ensure_card(session, child, now)
+        for child in children(session, lesson.id or 0)
+        if child.type in CARD_TYPES
+    ]
+    session.flush()
+    cards += unlock_incidents(session, lesson, now)
     session.commit()
     for c in cards:
         session.refresh(c)
@@ -180,7 +214,9 @@ def record_review(
         raise LearningError("Card not found.")
 
     correct: bool | None = None
-    if item.type in {"mcq", "diagram_q", "placement"}:
+    if item.type == "incident":
+        rating, correct = score_incident(item, answer)
+    elif item.type in {"mcq", "diagram_q", "placement"}:
         try:
             correct = answer is not None and int(answer) == int(item.payload["correct_index"])
         except (ValueError, KeyError):
@@ -210,6 +246,33 @@ def record_review(
     session.refresh(card)
     session.refresh(review)
     return ReviewOutcome(card, review, correct, rating)
+
+
+def score_incident(item: Item, answer: str | None) -> tuple[int, bool]:
+    """Best path first try = Good; reached a good ending after a wrong turn = Hard;
+    gave up or ended badly = Again.
+
+    `answer` is JSON: {"choices": [choice ids in the order picked], "gave_up": bool}.
+    A good ending is a best choice that ends the incident (next: null).
+    """
+    try:
+        data = json.loads(answer or "{}")
+        picked = [str(c) for c in data.get("choices", [])]
+        gave_up = bool(data.get("gave_up", False))
+    except (ValueError, AttributeError):
+        return AGAIN, False
+    choices = {
+        str(c["id"]): c for step in item.payload.get("steps", []) for c in step.get("choices", [])
+    }
+    best = [str(c) for c in item.payload.get("best_path", [])]
+    if gave_up or not picked or any(p not in choices for p in picked):
+        return AGAIN, False
+    last = choices[picked[-1]]
+    if not (last.get("best") and last.get("next") is None):
+        return AGAIN, False
+    if picked == best:
+        return GOOD, True
+    return HARD, False
 
 
 def utc_day_start(now: datetime) -> datetime:

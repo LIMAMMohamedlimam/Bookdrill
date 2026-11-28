@@ -76,6 +76,7 @@ class EstimateOut(BaseModel):
     chunks: int
     cached_chunks: int
     skipped_short: int
+    incident_chapters: int
     roles: list[RoleEstimateOut]
     total_usd: float
     cap_usd: float
@@ -214,8 +215,15 @@ class RoadmapLesson(BaseModel):
     due: int
 
 
+class RoadmapIncident(BaseModel):
+    id: int
+    title: str
+    status: Literal["locked", "ready", "played"]  # locked = chapter lessons not all opened yet
+
+
 class RoadmapSection(BaseModel):
     section_id: int
     title: str
     level: int
     lessons: list[RoadmapLesson]
+    incidents: list[RoadmapIncident] = Field(default_factory=list)

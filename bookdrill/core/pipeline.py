@@ -17,10 +17,12 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
 from bookdrill.config import AppConfig
+from bookdrill.core.diagrams import diagram_questions
 from bookdrill.core.grounding import locate_quote
 from bookdrill.core.prompts import load_prompt
 from bookdrill.core.schemas import (
     MCQ,
+    DiagramSpec,
     FixedItems,
     Flashcard,
     GenerateOutput,
@@ -90,6 +92,8 @@ def _candidates(out: GenerateOutput) -> list[Candidate]:
     cands += [Candidate(f"card-{i + 1}", "flashcard", c) for i, c in enumerate(out.flashcards)]
     if out.open_question:
         cands.append(Candidate("open-1", "open", out.open_question))
+    if out.diagram:
+        cands.append(Candidate("diagram-1", "diagram", out.diagram))
     return cands
 
 
@@ -302,5 +306,22 @@ class Pipeline:
                 if c.type == "lesson":
                     lesson_item = item
                 stored += c.verdict == "pass"
+                if c.type == "diagram" and c.verdict == "pass" and isinstance(c.model, DiagramSpec):
+                    for q in diagram_questions(c.model, key):
+                        s.add(
+                            Item(
+                                section_id=section_id,
+                                chunk_id=chunk_id,
+                                parent_id=lesson_item.id if lesson_item else None,
+                                type="diagram_q",
+                                payload={**q, "source": payload["source"], "diagram_item": item.id},
+                                source_quote=c.model.source_quote,
+                                status="active",
+                                prompt_version=self.generate_prompt.id,
+                                model=model,
+                                cache_key=key,
+                            )
+                        )
+                        stored += 1
             s.commit()
         return stored

@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { api, json } from "../api/client";
 import type { QueueItem, ReviewResult } from "../api/types";
+import { DiagramView } from "./DiagramView";
+import type { Diagram } from "./diagramLayout";
+import { IncidentPlayer, type Scenario } from "./IncidentPlayer";
 import { SourceSheet } from "./SourceSheet";
 import { Button, Card, ErrorNote } from "./ui";
 
@@ -103,6 +106,13 @@ export function CardView({
     const right = picked === correct;
     body = (
       <>
+        {item.type === "diagram_q" && Boolean(p.diagram) && (
+          <DiagramView
+            diagram={p.diagram as Diagram}
+            hidden={str(p.hidden)}
+            revealHidden={answered}
+          />
+        )}
         <p className="text-lg font-medium">{str(p.question)}</p>
         <ul className="space-y-2">
           {options.map((opt, i) => {
@@ -156,6 +166,14 @@ export function CardView({
           <Button onClick={() => setRevealed(true)}>Show answer</Button>
         )}
       </>
+    );
+  } else if (item.type === "incident") {
+    body = (
+      <IncidentPlayer
+        scenario={p as unknown as Scenario}
+        busy={busy}
+        onComplete={(answer) => void send(undefined, JSON.stringify(answer))}
+      />
     );
   } else if (item.type === "open") {
     const points = (p.key_points as string[]) ?? [];

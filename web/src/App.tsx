@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api/client";
 import { useRoute } from "./router";
 import { Book } from "./screens/Book";
+import { IncidentScreen } from "./screens/IncidentScreen";
 import { LessonScreen } from "./screens/LessonScreen";
 import { Library } from "./screens/Library";
 import { Settings } from "./screens/Settings";
@@ -31,10 +32,11 @@ export function App() {
   if (screen === "library") body = <Library />;
   else if (screen === "book" && param) body = <Book key={param} id={Number(param)} />;
   else if (screen === "lesson" && param) body = <LessonScreen key={param} id={Number(param)} />;
+  else if (screen === "incident" && param) body = <IncidentScreen key={param} id={Number(param)} />;
   else if (screen === "settings") body = <Settings health={health} />;
   else body = <Today />;
 
-  const active = screen === "book" || screen === "lesson" ? "library" : screen;
+  const active = ["book", "lesson", "incident"].includes(screen ?? "") ? "library" : screen;
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
