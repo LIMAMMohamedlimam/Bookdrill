@@ -26,4 +26,5 @@ Status values: Not started, In progress, Done, Blocked (say why).
 |---|---|---|---|---|---|
 
 ## Changelog (newest first)
+- 2026-11-28 — Owner answered Q1–Q5: local first; OpenAI, Anthropic and DeepSeek keys; book-order roadmap with any lesson opened directly; v2 template order; simulated cost units.
 - 2026-11-28 — Docs split from the "BookDrill v1 — PRD & Technical Design" doc; agent rules added.

@@ -63,13 +63,14 @@ Acceptance
 Deliverables
 - Cards for every active item; FSRS via `fsrs` with default parameters.
 - `GET /session/today` (due first, capped at 20, oldest first; then one new lesson in book order), `POST /reviews`.
-- Screens: Library, Today, Lesson (Markdown), Quiz card, Settings (provider health, costs). "Source" button on every item opening the exact passage.
+- Screens: Library, Book roadmap (book order, any lesson opens directly), Today, Lesson (Markdown), Quiz card, Settings (provider health, costs). "Source" button on every item opening the exact passage.
 - Wrong MCQ answer forced to Again.
 
 Acceptance
 - [ ] Session playable on a real Android phone (Chrome), loads in < 2 s.
 - [ ] A wrong answer reschedules the card within 1 day; a correct "easy" answer pushes it out several days (unit test on the scheduler + manual check).
 - [ ] Every question's source link opens the exact passage.
+- [ ] A lesson opened out of order from the roadmap gets cards, and the daily new lesson skips it.
 
 ## M4 — Diagrams + incidents (M) · PRD week 4
 **Goal:** one DDIA chapter with a working diagram and a playable incident.
@@ -93,7 +94,7 @@ Deliverables
 - Stats (streak, due today, retention %) and `GET /stats`.
 - Service worker caches today's session; answers queue offline and sync when back online.
 - Docker Compose (api + web) for laptop or a small VPS; optional shared token for exposed deployments.
-- Third provider (local Ollama via `openai_compat`) verified.
+- Third and fourth providers verified: local Ollama and DeepSeek, both via `openai_compat`.
 
 Acceptance
 - [ ] All v1 acceptance criteria in `01-product-brief.md` ticked.

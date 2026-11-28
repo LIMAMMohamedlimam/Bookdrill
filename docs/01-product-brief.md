@@ -23,11 +23,12 @@ The only user is you: an engineer learning from technical books, reviewing on yo
 ## Core user stories
 1. I upload a PDF or EPUB and see its chapters detected, so I can fix the split before generating anything.
 2. I pick which chapters to generate, see an estimated cost first, then watch progress.
-3. Each day I open the app and get one session: due reviews first, then one new lesson.
-4. A lesson is a short read (300–500 words), then 3–5 questions with explanations and a link to the source passage.
-5. Questions I miss come back sooner; ones I know come back later.
-6. I can flag a bad question; flagged items are hidden and can be regenerated.
-7. I can switch the model used for generation (e.g. a cheap model for drafts, a strong one for checking) in a config file.
+3. Each day I open the app and get one session: due reviews first, then one new lesson, following the book's order.
+4. I can also open any lesson directly from the book's table of contents, out of order.
+5. A lesson is a short read (300–500 words), then 3–5 questions with explanations and a link to the source passage.
+6. Questions I miss come back sooner; ones I know come back later.
+7. I can flag a bad question; flagged items are hidden and can be regenerated.
+8. I can switch the model used for generation (e.g. a cheap model for drafts, a strong one for checking) in a config file.
 
 ## v1 scope
 | Priority | Feature |

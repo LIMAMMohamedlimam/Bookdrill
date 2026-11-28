@@ -35,20 +35,26 @@ providers:
   claude:
     adapter: anthropic
     api_key_env: ANTHROPIC_API_KEY
-  openrouter:
+  openai:
     adapter: openai_compat
-    base_url: https://openrouter.ai/api/v1
-    api_key_env: OPENROUTER_API_KEY
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+  deepseek:
+    adapter: openai_compat
+    base_url: https://api.deepseek.com/v1
+    api_key_env: DEEPSEEK_API_KEY
 
 roles:
-  generate: { provider: openrouter, model: "<any-model-id>", temperature: 0.4 }
-  verify:   { provider: claude, model: "<any-model-id>", temperature: 0 }
-  grade:    { provider: local, model: "qwen2.5:14b", temperature: 0 }
-  fallback: [claude, openrouter]   # tried in order on hard failure
+  generate: { provider: deepseek, model: "<any-model-id>", temperature: 0.4 }  # cheap drafts
+  verify:   { provider: claude, model: "<any-model-id>", temperature: 0 }      # different model checks
+  grade:    { provider: openai, model: "<any-model-id>", temperature: 0 }
+  fallback: [openai, claude]   # tried in order on hard failure
 
 pricing:  # USD per 1M tokens, used for estimates and the cost log
   "<any-model-id>": { input: 0.0, output: 0.0 }
 ```
+These are the providers the owner has keys for (OpenAI, Anthropic, DeepSeek); `local` (Ollama) stays defined for offline use. Point every role at `local` to keep everything on the laptop.
+
 Config is validated with Pydantic at startup; an unknown provider, a role pointing at a missing provider, or a missing env var for a used provider fails fast with a message naming the key.
 
 ## Structured output strategy (same Pydantic schema for every provider)
