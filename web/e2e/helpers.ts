@@ -13,8 +13,15 @@ export function fixtureEpub(): string {
   return path;
 }
 
-// Upload the fixture book and generate every section (cached after the first run).
+// Wipe the e2e server's database so a test starts from nothing.
+export async function resetServer(page: Page): Promise<void> {
+  const res = await page.request.post("/api/_test/reset");
+  expect(res.ok()).toBe(true);
+}
+
+// Upload the fixture book and generate every section, on a clean database.
 export async function generatedBook(page: Page): Promise<void> {
+  await resetServer(page);
   await page.goto("/#/library");
   await page.getByTestId("upload-input").setInputFiles(fixtureEpub());
   await expect(page.getByRole("button", { name: "Estimate cost" })).toBeVisible();

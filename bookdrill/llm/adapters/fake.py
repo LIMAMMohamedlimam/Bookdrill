@@ -207,10 +207,33 @@ class FakeProvider:
         if name == "VerifyOutput":
             items = _ITEMS.findall(prompt)
             return json.dumps(fake_verify(items[-1] if items else "[]"))
-        if name == "FixedItems":
-            return json.dumps({"items": []})
+        if name == "FixedItems":  # echo each item back, unchanged, as its repair
+            items = _ITEMS.findall(prompt)
+            try:
+                raw = json.loads(items[-1]) if items else []
+            except ValueError:
+                raw = []
+            field = {"lesson": "lesson", "mcq": "mcq", "flashcard": "flashcard",
+                     "open": "open_question", "diagram": "diagram"}  # fmt: skip
+            fixed = []
+            for it in raw:
+                body = {k: v for k, v in it.items() if k not in {"id", "type", "reason"}}
+                if it.get("type") in field:
+                    fixed.append({"id": it["id"], field[it["type"]]: body})
+            return json.dumps({"items": fixed})
         if name == "IncidentOutput":
             return json.dumps(fake_incident(text))
+        if name == "GradeOutput":
+            answer = re.findall(r"<answer>\s*(.*?)\s*</answer>", prompt, re.S)
+            words = len((answer[-1] if answer else "").split())
+            verdict = "correct" if words >= 12 else ("partial" if words >= 4 else "wrong")
+            return json.dumps(
+                {
+                    "verdict": verdict,
+                    "feedback": f"Graded {verdict}.",
+                    "missing": [] if verdict == "correct" else ["the main idea"],
+                }
+            )
         return "OK"
 
     async def complete(self, req: CompletionRequest) -> CompletionResult:

@@ -46,3 +46,9 @@ Append one row per decision; humans review these at each milestone.
 | 2026-11-28 | Distractors for "what goes here?" | The model names 1–2 key nodes and 3 wrong labels for each in the diagram spec; verify checks them with the diagram. | M4 |
 | 2026-11-28 | When an incident becomes a card | When every lesson of its chapter has been opened; the roadmap can play it earlier. | M4 |
 | 2026-11-28 | Incident recovery | A wrong choice can lead to a recovery step, or end badly and offer Try again; both count as Hard if the player finishes on a best ending. | M4 |
+| 2026-11-28 | Placement quiz content | Reuses the generated MCQs (one per unopened lesson, max 8): no extra LLM cost. Skipped lessons get no cards; opening one from the roadmap brings it back. | M5 |
+| 2026-11-28 | Regenerating a flagged item | A background job (kind `regenerate`). A question gets one fix + verify from its chunk text and the replacement becomes a card at once if its lesson was opened. A flagged lesson regenerates its whole chunk (flagged items are not cache hits); a flagged incident its chapter. | M5 |
+| 2026-11-28 | Explain-why grading flow | Separate `POST /items/{id}/grade` before the review, so you see the feedback and can override the suggested rating; offline or without a key you rate yourself. | M5 |
+| 2026-11-28 | Offline scope | Due reviews work offline; new lessons need a connection. | M5 |
+| 2026-11-28 | e2e isolation | The e2e server (tests only) exposes `POST /api/_test/reset`; every e2e test starts from an empty database. | M5 |
+| 2026-11-28 | Docker images | `deploy/api.Dockerfile` (python:3.12-slim + uv, data in /data) and `deploy/web.Dockerfile` (Vite build served by nginx 1.27, which proxies /api). Ollama on the host is reached at `http://host.docker.internal:11434/v1`. | M5 |

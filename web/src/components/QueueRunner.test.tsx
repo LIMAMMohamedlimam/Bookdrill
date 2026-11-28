@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { QueueItem, ReviewResult } from "../api/types";
 import type { Submit } from "./CardView";
 import { QueueRunner } from "./QueueRunner";
@@ -30,6 +31,8 @@ async function answer(label: string) {
   fireEvent.click(screen.getByRole("button", { name: label }));
   await Promise.resolve();
 }
+
+afterEach(cleanup);
 
 describe("QueueRunner", () => {
   it("brings an Again card back once at the end", async () => {

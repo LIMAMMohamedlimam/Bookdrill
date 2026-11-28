@@ -28,6 +28,22 @@ export default defineConfig({
       },
       workbox: {
         navigateFallbackDenylist: [/^\/api\//],
+        // Study data: network first, the cached copy when offline (reviews on the train).
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, request }) =>
+              request.method === "GET" &&
+              /^\/api\/(session\/today|lessons\/\d+$|items\/\d+(\/source)?$|books\/\d+(\/roadmap)?$)/.test(
+                url.pathname,
+              ),
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "bookdrill-api",
+              networkTimeoutSeconds: 4,
+              expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600 },
+            },
+          },
+        ],
       },
     }),
   ],

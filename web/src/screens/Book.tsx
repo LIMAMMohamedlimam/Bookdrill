@@ -66,6 +66,12 @@ export function Book({ id }: { id: number }) {
 
       <Roadmap bookId={book.id} version={book.generated_count} />
 
+      {book.generated_count > 0 && (
+        <a href={`#/placement/${book.id}`} className="block text-sm text-brand">
+          Already know some of this? Take a placement quiz to skip lessons.
+        </a>
+      )}
+
       <ErrorNote message={actionError} />
 
       <details open={book.generated_count === 0} className="space-y-2">

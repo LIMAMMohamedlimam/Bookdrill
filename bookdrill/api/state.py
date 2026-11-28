@@ -13,7 +13,7 @@ from sqlmodel import Session
 
 from bookdrill.config import AppConfig
 from bookdrill.core.jobs import JobRunner
-from bookdrill.core.pipeline import Pipeline
+from bookdrill.core.pipeline import Pipeline, Recorder
 from bookdrill.llm.router import LLMRouter
 
 
@@ -30,6 +30,10 @@ class AppState:
     @property
     def books_dir(self) -> Path:
         return self.data_dir / "books"
+
+    def pipeline_recorder(self) -> Recorder:
+        """Logs calls made outside a job (grading) to llm_calls."""
+        return Recorder(self.engine, None)
 
 
 def get_state(request: Request) -> AppState:

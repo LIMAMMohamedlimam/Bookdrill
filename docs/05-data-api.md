@@ -37,8 +37,12 @@ Every path below is under `/api` (e.g. `POST /api/books`), so one proxy rule ser
 | GET | `/items/{id}` | One active item with its card |
 | POST | `/incidents/{id}/play` | Make an incident a card now and return it |
 | POST | `/reviews` | Submit answer and rating, returns next due date |
-| POST | `/items/{id}/flag` | Flag; optional `regenerate: true` |
-| GET | `/stats` | Streak, due count, retention |
+| POST | `/items/{id}/flag` | Flag (hidden at once); optional `reason`, `regenerate: true` starts a background job |
+| POST | `/items/{id}/grade` | Grade an explain-why answer with the `grade` role; returns verdict, feedback, suggested rating |
+| GET | `/books/{id}/placement` | Chapters with unopened lessons to test out of |
+| GET / POST | `/chapters/{id}/placement` | The quiz (existing MCQs, no LLM call) / submit answers; aced lessons are marked skipped |
+| POST | `/lessons/{id}/unskip` | Bring a skipped lesson back into the daily order |
+| GET | `/stats` | Streak, due count, retention, flag rate, first-pass verify rate, spend (`tz_offset_min`) |
 | GET | `/providers/health` | Ping each configured provider |
 | POST | `/jobs/{id}/stop` | Stop a job after the chunks in flight |
 | GET | `/costs` | Spend total, last 30 days, by role and model, cache hits |

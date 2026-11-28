@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { fixtureEpub } from "./helpers";
+import { fixtureEpub, resetServer } from "./helpers";
 
 test("upload a book, see its TOC, rename a section", async ({ page }) => {
+  await resetServer(page);
   await page.goto("/#/library");
   await page.getByTestId("upload-input").setInputFiles(fixtureEpub());
   const toc = page.getByTestId("toc");
@@ -16,6 +17,7 @@ test("upload a book, see its TOC, rename a section", async ({ page }) => {
 });
 
 test("estimate, generate, and see sections become ready", async ({ page }) => {
+  await resetServer(page);
   await page.goto("/#/library");
   await page.getByTestId("upload-input").setInputFiles(fixtureEpub());
   await expect(page.getByTestId("toc")).toBeVisible();

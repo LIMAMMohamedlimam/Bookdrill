@@ -12,11 +12,7 @@ test("daily session: read a lesson, answer its questions, open a source", async 
 
   // The fake provider always puts the right answer first.
   const card = page.getByTestId("card");
-  await card
-    .getByRole("button")
-    .filter({ hasText: /\(1\)$|./ })
-    .nth(1)
-    .click();
+  await card.getByRole("listitem").first().getByRole("button").click();
   await expect(card).toContainText("Correct.");
 
   await card.getByRole("button", { name: "Source" }).click();

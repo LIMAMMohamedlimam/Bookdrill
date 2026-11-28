@@ -106,6 +106,11 @@ class IncidentsConfig(_Strict):
     verify_output_tokens: int = Field(default=400, ge=1)  # expected verify output, for estimates
 
 
+class PlacementConfig(_Strict):
+    max_questions: int = Field(default=8, ge=1)  # per chapter placement quiz
+    per_lesson: int = Field(default=1, ge=1)  # questions sampled from each lesson
+
+
 class EstimateConfig(_Strict):
     generate_output_tokens: int = Field(default=2200, ge=1)  # expected output per chunk
     verify_output_tokens: int = Field(default=900, ge=1)  # expected verify output per chunk
@@ -125,6 +130,7 @@ class AppConfig(_Strict):
     jobs: JobsConfig = Field(default_factory=JobsConfig)
     estimate: EstimateConfig = Field(default_factory=EstimateConfig)
     incidents: IncidentsConfig = Field(default_factory=IncidentsConfig)
+    placement: PlacementConfig = Field(default_factory=PlacementConfig)
     data_dir: str = "data"  # SQLite file and uploaded books, relative to the config file
     auth_token_env: str | None = None  # env var holding a shared token; unset = no auth
 

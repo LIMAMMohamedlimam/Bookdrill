@@ -21,6 +21,10 @@ Incident scenarios score as Good (best path first try) or Hard (recovered after 
 - React + Vite + Tailwind, built as a PWA (manifest + service worker) so you can "Add to home screen" on Android.
 - Screens: Library · Book (roadmap, open any lesson, TOC editor, generate, progress) · Today (session) · Lesson · Quiz card · Diagram · Incident · Stats · Settings (providers health, costs).
 - The service worker caches today's session so a review works offline on the train; answers sync when back online.
+  How (M5): the app also keeps the last Today response in localStorage; offline it shows those due reviews with an "Offline" note (a new lesson needs a connection, because opening it creates its cards). Answers given offline wait in localStorage with their `client_id` and are sent in order when the browser reports it is back online; a banner shows how many are waiting. In production builds the service worker serves `session/today`, lessons, items, sources and the roadmap network-first with a cached fallback.
+- Every card has a Flag button (hidden at once, optionally regenerated in the background). Explain-why answers get "Check my answer" (LLM grading with feedback; its rating is pre-selected and you can override it, or rate yourself if grading is unavailable).
+- Placement quiz (Book → "take a placement quiz"): one existing MCQ per unopened lesson of a chapter (up to 8); lessons whose questions you all get right are skipped by Today and marked "skipped" in the roadmap, where they can still be opened.
+- Screens added in M5: Stats (streak, due, 30-day retention, lessons, flag rate against the < 5% target, first-pass verify rate against ≥ 85%, spend) and Placement.
 - Lesson text rendered as Markdown (a small built-in renderer: headings, lists, code, bold/italic; never raw HTML); every item has a "Source" button showing the original passage with the quote highlighted.
 - Open ("explain why") questions are self-rated against the model answer and key points until LLM grading arrives in M5.
 

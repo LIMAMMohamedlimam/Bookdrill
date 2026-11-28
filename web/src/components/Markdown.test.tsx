@@ -1,6 +1,9 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { Markdown, parseBlocks } from "./Markdown";
+
+afterEach(cleanup);
 
 describe("parseBlocks", () => {
   it("handles headings, lists, paragraphs and code", () => {

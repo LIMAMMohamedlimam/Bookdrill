@@ -116,6 +116,7 @@ class IncidentGenerator:
                     Item.section_id == chapter_id,
                     Item.type.in_(["incident", "incident_none"]),  # type: ignore[attr-defined]
                     Item.cache_key == self.key(text),
+                    Item.status != "flagged",
                 )
             ).first()
             is not None

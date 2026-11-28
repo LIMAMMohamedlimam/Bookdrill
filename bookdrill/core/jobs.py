@@ -17,6 +17,7 @@ from sqlmodel import Session, col, select
 
 from bookdrill.config import AppConfig
 from bookdrill.core.estimate import chunk_cost, incident_cost
+from bookdrill.core.flagging import regenerate
 from bookdrill.core.incidents import IncidentGenerator
 from bookdrill.core.pipeline import ChunkOutcome, Pipeline
 from bookdrill.db.models import Chunk, Job
@@ -94,10 +95,38 @@ class JobRunner:
                 s.add(job)
                 s.commit()
 
+    async def run_regenerate(self, job_id: int, item_id: int, reason: str) -> None:
+        with Session(self.engine) as s:
+            job = s.get(Job, job_id)
+            if job is None:
+                return
+            job.status = "running"
+            s.add(job)
+            s.commit()
+        outcome = await regenerate(self.pipeline, self.incidents, item_id, reason, job_id)
+        stats = {"failed": 0, "stored": 0, "passed_first": 0, "checked": 0, "items": 0}
+        errors: list[str] = []
+        self._record(job_id, outcome, stats, errors, outcome.cost_usd)
+        if outcome.status in ("stored", "cached"):
+            self._finish(job_id, "done")
+        else:
+            self._finish(job_id, "failed", outcome.error or "Regeneration failed.")
+
     async def run_job(self, job_id: int) -> None:
         with Session(self.engine) as s:
             job = s.get(Job, job_id)
             if job is None or job.status not in ACTIVE:
+                return
+            if job.kind == "regenerate":
+                item_id, reason = int(job.params["item_id"]), str(job.params.get("reason", ""))
+            else:
+                item_id = None
+        if item_id is not None:
+            await self.run_regenerate(job_id, item_id, reason)
+            return
+        with Session(self.engine) as s:
+            job = s.get(Job, job_id)
+            if job is None:
                 return
             chunk_ids: list[int] = list(job.params.get("chunk_ids", []))
             chapters: dict[int, int] = {

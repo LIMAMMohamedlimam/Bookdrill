@@ -1,6 +1,6 @@
 # Progress
 
-Current milestone: **M5**
+Current milestone: **v1 built** — waiting on the human checks below
 
 Status values: Not started, In progress, Done, Blocked (say why).
 
@@ -11,7 +11,21 @@ Status values: Not started, In progress, Done, Blocked (say why).
 | M2 LLM layer + generation | Done | branch `m0-m5-v1` | Real providers untested (no keys here): chapter 5 on 2 providers and the ≥ 85% pass rate need a human run |
 | M3 Learning loop | Done | branch `m0-m5-v1` | Load time < 2 s on a real Android phone still to check by a human |
 | M4 Diagrams + incidents | Done | branch `m0-m5-v1` | A DDIA chapter with a real model still to check by a human |
-| M5 Harden | Not started | | |
+| M5 Harden | Done | branch `m0-m5-v1` | See "v1 acceptance" for what still needs real keys, the real book or a real phone |
+
+## v1 acceptance (from 01-product-brief.md)
+Everything below passes with the fake provider in tests; the human column is what the agent could not do here (no API keys, no DDIA copy, no phone, no Ollama).
+
+| Criterion | Automated | Still to do by a human |
+|---|---|---|
+| Upload EPUB → TOC → generate chapter 5 → lesson and quiz playable on phone | Fixture book, e2e on Pixel 7 emulation | Run on DDIA with real keys; play on a real Android phone |
+| Same pipeline on OpenAI, Anthropic and local Ollama, config only | Adapter contract suite (30 cases) on recorded responses | Real calls: `uv run bookdrill providers health`, then generate one chapter per provider |
+| Every question has a source link to the exact passage | `test_source_points_at_the_exact_passage`, e2e | — |
+| Re-running an unchanged section makes zero LLM calls | `test_second_run_makes_zero_calls`, `test_generate_job_runs_and_rerun_makes_zero_calls` | — |
+| Wrong answer back within 1 day; "Easy" pushes it out several days | `test_wrong_answer_soon_easy_answer_later` | — |
+| Chapter detection ≥ 95% on DDIA | Parser tests on fixture EPUB/PDF | Compare the DDIA TOC by eye |
+| ≥ 85% items pass the check first time; < 5% flagged | Measured on the Stats screen | Read the numbers after real generation and two weeks of use |
+| Full book < $7; session load < 2 s on phone; 14/14 days | Estimate before every job; spend in Settings/Stats | Real run and real use |
 
 ## Pinned versions (fill in at M0, update on upgrades)
 | Package | Version |
@@ -39,12 +53,16 @@ Status values: Not started, In progress, Done, Blocked (say why).
 ## Device log
 | Date | Device | Browser / mode | Build | Session load | Notes |
 |---|---|---|---|---|---|
+| 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M5 dev | n/a | Offline answer → banner → back online → synced; flag; placement; stats (e2e). Checked at 412 px, no console errors. |
+| 2026-11-28 | Docker 29.9 (sandbox) | nginx + api containers | M5 compose | n/a | `docker compose up`: app, `/api/healthz`, upload into `./data`, provider health OK. Built with the sandbox CA added in throwaway copies of the Dockerfiles. |
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M4 dev | n/a | Diagram tap-to-explain; incident wrong turn → try again → finish → saved (e2e). Checked at 412 px, no console errors. |
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M3 dev | n/a | Today → lesson → questions → source sheet; roadmap → later lesson (e2e). Screens checked at 412 px, no console errors. |
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M1 dev | n/a | Upload EPUB → TOC → rename via sheet (e2e). Screens checked at 412 px: no overflow, no console errors. |
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M0 dev | n/a | Health shown through the Vite proxy. No real phone yet. |
 
 ## Changelog (newest first)
+- 2026-11-28 — M5 Harden. Flag any item (hidden at once) with optional background regeneration (question: fix + verify from its chunk; lesson: whole chunk; incident: whole chapter). Placement quiz per chapter from existing MCQs; aced lessons skipped, un-skip from the roadmap. LLM grading of explain-why answers (`prompts/grade.md`) with feedback and a suggested rating. Stats endpoint and screen (streak, due, retention, lessons, flag rate, first-pass rate, spend). Offline: Today kept in localStorage and served network-first by the service worker; answers queue offline and sync on reconnect. Docker Compose (api + nginx web), `.env.example`, CI job that builds and smoke-tests the images. e2e tests now reset the server per test.
+  - Demo note: `cp config.example.yaml config.yaml`, put keys in `.env`, `docker compose up -d`, open http://<host>:8080 on the phone. Try airplane mode during reviews: answers sync when you reconnect.
 - 2026-11-28 — M4 Diagrams + incidents. Diagram spec (≤ 12 nodes, validated edges, 1–2 quiz nodes with distractors) in the generate call (prompt v2), verified with the other items, turned into `diagram_q` cards. Incident scenario schema with structural validation (depth ≤ 4, no loops, all steps reachable, one best choice per step), per-chapter generation after chunks with verify and one fix, cached by chapter text. Incidents unlock when a chapter's lessons are all opened, or can be played early; server-side scoring Good / Hard / Again. Estimates include incident calls. Web: SVG diagram view with tap-to-explain, hidden-box diagram cards, incident player with try-again and give-up, incidents placed after their chapter in the roadmap.
   - Demo note: generate a chapter, open its first lesson (diagram under the text, tap a box), then from the roadmap play "Incident: …" and take a wrong turn first.
 - 2026-11-28 — M3 Learning loop. FSRS (`fsrs` 6, default parameters, no fuzzing) behind `core/scheduler.py`. Cards created when a lesson is opened. `GET /api/session/today` (due first, capped, oldest first; then the next unopened lesson in book order; local `day_start`; `extra` for one more), `POST /api/reviews` (server-graded MCQs, wrong = Again, `client_id` dedupe, backdating up to 7 days), lesson, open, source and roadmap endpoints. Web: Today (reviews → lesson → its questions → done), Lesson screen for out-of-order lessons, card views for MCQ / flashcard / open question with rating buttons and a Source sheet that highlights the quote, Roadmap on the Book screen, Settings (provider health, spending, access token). Built-in Markdown renderer.

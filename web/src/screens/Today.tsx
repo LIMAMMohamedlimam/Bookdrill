@@ -4,6 +4,7 @@ import type { Lesson, OpenLesson, QueueItem, Today as TodayT } from "../api/type
 import { LessonReader } from "../components/LessonReader";
 import { QueueRunner } from "../components/QueueRunner";
 import { Button, Card, ErrorNote, Spinner } from "../components/ui";
+import { isOffline, loadToday, saveToday } from "../offline";
 import { useLoad } from "../useLoad";
 
 type Phase =
@@ -25,10 +26,22 @@ export function Today() {
   const [phase, setPhase] = useState<Phase>({ name: "overview" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { data, error: loadError } = useLoad(
-    () => api<TodayT>(`/session/today?day_start=${encodeURIComponent(dayStart)}&extra=${extra}`),
-    `today-${dayStart}-${extra}`,
-  );
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const { data, error: loadError } = useLoad(async () => {
+    try {
+      const fresh = await api<TodayT>(
+        `/session/today?day_start=${encodeURIComponent(dayStart)}&extra=${extra}`,
+      );
+      saveToday(dayStart, fresh);
+      setSavedAt(null);
+      return fresh;
+    } catch (e) {
+      const saved = isOffline(e) ? loadToday<TodayT>(dayStart) : null;
+      if (!saved) throw e;
+      setSavedAt(saved.savedAt);
+      return { ...saved.data, new_lesson: null }; // new lessons need a connection
+    }
+  }, `today-${dayStart}-${extra}`);
 
   async function startLesson() {
     if (!data?.new_lesson) return setPhase({ name: "done" });
@@ -145,6 +158,13 @@ export function Today() {
   return (
     <section className="space-y-4">
       {header}
+      {savedAt && (
+        <p className="rounded-xl border border-accent px-3 py-2 text-sm" data-testid="offline-note">
+          Offline: showing the reviews saved at{" "}
+          {new Date(savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
+          Answers are sent when you're back online.
+        </p>
+      )}
       <ErrorNote message={error} />
       {body}
     </section>

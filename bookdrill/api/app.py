@@ -12,7 +12,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from bookdrill import __version__
-from bookdrill.api import books, generation, learning
+from bookdrill.api import books, generation, harden, learning
 from bookdrill.api.state import AppState
 from bookdrill.config import AppConfig, load_config
 from bookdrill.core.jobs import JobRunner
@@ -76,6 +76,7 @@ def create_app(
     app.include_router(books.router, prefix="/api")
     app.include_router(generation.router, prefix="/api")
     app.include_router(learning.router, prefix="/api")
+    app.include_router(harden.router, prefix="/api")
     return app
 
 

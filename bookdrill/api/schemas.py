@@ -227,3 +227,68 @@ class RoadmapSection(BaseModel):
     level: int
     lessons: list[RoadmapLesson]
     incidents: list[RoadmapIncident] = Field(default_factory=list)
+
+
+class FlagIn(BaseModel):
+    reason: str | None = Field(default=None, max_length=500)
+    regenerate: bool = False
+
+
+class FlagOut(BaseModel):
+    flagged: list[int]
+    job: JobOut | None = None
+
+
+class GradeIn(BaseModel):
+    answer: str = Field(min_length=1, max_length=5000)
+
+
+class GradeOut(BaseModel):
+    verdict: Literal["correct", "partial", "wrong"]
+    feedback: str
+    missing: list[str]
+    suggested_rating: int
+
+
+class PlacementChapter(BaseModel):
+    chapter_id: int
+    title: str
+    lessons_left: int
+    questions: int
+
+
+class PlacementQuiz(BaseModel):
+    chapter_id: int
+    title: str
+    questions: list[ItemOut]
+
+
+class PlacementAnswer(BaseModel):
+    item_id: int
+    answer: str
+
+
+class PlacementIn(BaseModel):
+    answers: list[PlacementAnswer]
+
+
+class PlacementOut(BaseModel):
+    correct: int
+    total: int
+    skipped_lessons: list[int]
+
+
+class StatsOut(BaseModel):
+    streak_days: int
+    reviewed_today: bool
+    due_now: int
+    reviews_today: int
+    reviews_total: int
+    retention_pct: float | None
+    lessons_opened: int
+    lessons_total: int
+    items_seen: int
+    flagged: int
+    flag_rate_pct: float | None
+    verify_first_pass_pct: float | None
+    spend_total_usd: float

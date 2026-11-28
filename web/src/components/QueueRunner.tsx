@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { QueueItem, ReviewResult } from "../api/types";
-import { CardView, type Submit, submitOnline } from "./CardView";
+import { submitWithQueue } from "../offline";
+import { CardView, type Submit } from "./CardView";
 
 // A card answered "Again" whose next review is this soon comes back once at the end.
 const REQUEUE_WITHIN_DAYS = 30 / (24 * 60);
@@ -8,7 +9,7 @@ const REQUEUE_WITHIN_DAYS = 30 / (24 * 60);
 export function QueueRunner({
   queue: initial,
   onDone,
-  submit = submitOnline,
+  submit = submitWithQueue,
 }: {
   queue: QueueItem[];
   onDone: () => void;

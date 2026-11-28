@@ -10,6 +10,7 @@ import hashlib
 import json
 import logging
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel
@@ -30,7 +31,7 @@ from bookdrill.core.schemas import (
     OpenPrompt,
     VerifyOutput,
 )
-from bookdrill.db.models import Book, Chunk, Item, LLMCall, Section
+from bookdrill.db.models import Book, Card, Chunk, Item, LLMCall, Section
 from bookdrill.llm.router import CallRecord, LLMRouter
 
 log = logging.getLogger("bookdrill.pipeline")
@@ -138,7 +139,9 @@ class Pipeline:
         key = self.chunk_cache_key(chunk)
         return (
             session.exec(
-                select(Item.id).where(Item.chunk_id == chunk.id, Item.cache_key == key)
+                select(Item.id).where(
+                    Item.chunk_id == chunk.id, Item.cache_key == key, Item.status != "flagged"
+                )
             ).first()
             is not None
         )
@@ -325,3 +328,104 @@ class Pipeline:
                         stored += 1
             s.commit()
         return stored
+
+    async def regenerate_item(
+        self, item_id: int, reason: str, job_id: int | None = None
+    ) -> ChunkOutcome:
+        """Replace one flagged question with a repaired version (fix → verify)."""
+        with Session(self.engine) as s:
+            item = s.get(Item, item_id)
+            if item is None or item.chunk_id is None:
+                return ChunkOutcome("failed", error="item not found")
+            if item.type == "diagram_q":  # regenerate the diagram it came from
+                diagram_id = item.payload.get("diagram_item")
+                diagram = s.get(Item, diagram_id) if isinstance(diagram_id, int) else None
+                if diagram is None:
+                    return ChunkOutcome("failed", error="diagram not found")
+                item = diagram
+            chunk = s.get(Chunk, item.chunk_id)
+            if chunk is None:
+                return ChunkOutcome("failed", error="chunk not found")
+            classes: dict[str, type[BaseModel]] = {
+                "mcq": MCQ,
+                "flashcard": Flashcard,
+                "open": OpenPrompt,
+                "diagram": DiagramSpec,
+            }
+            model_cls = classes.get(item.type)
+            if model_cls is None:
+                return ChunkOutcome("failed", error=f"can't regenerate a {item.type}")
+            try:
+                model = model_cls.model_validate(item.payload)
+            except ValueError as exc:
+                return ChunkOutcome("failed", error=f"stored item is invalid: {exc}")
+            text, chunk_start, key = chunk.text, chunk.char_start, item.cache_key
+            original = item.model_copy()
+        why = f"The reader flagged this item as wrong: {reason or 'no reason given'}"
+        cand = Candidate(f"{original.type}-1", original.type, model, "fix", "fix", why)
+        rec = Recorder(self.engine, job_id)
+        await self._fix_round(text, [cand], rec)
+        if cand.verdict != "pass":
+            return ChunkOutcome(
+                "failed", rec.cost_usd, error=f"replacement not verified: {cand.reason}"
+            )
+        stored = self._store_replacement(original, cand, chunk_start, key)
+        return ChunkOutcome("stored", rec.cost_usd, stored, 0, 1, calls=len(rec.records))
+
+    def _store_replacement(self, original: Item, c: Candidate, chunk_start: int, key: str) -> int:
+        start, end = c.source or (0, 0)
+        payload = {
+            **c.model.model_dump(),
+            "source": {"start": chunk_start + start, "end": chunk_start + end},
+            "verify": {"first": "fix", "final": "pass"},
+            "replaces": original.id,
+        }
+        with Session(self.engine) as s:
+            item = Item(
+                section_id=original.section_id,
+                chunk_id=original.chunk_id,
+                parent_id=original.parent_id,
+                type=original.type,
+                payload=payload,
+                source_quote=getattr(c.model, "source_quote", None),
+                status="active",
+                verify_reason="regenerated after a flag",
+                prompt_version=self.fix_prompt.id,
+                model=self.router.routes("generate")[0].model,
+                cache_key=key,
+            )
+            s.add(item)
+            s.flush()
+            new_items = [item]
+            if original.type == "diagram" and isinstance(c.model, DiagramSpec):
+                # The old diagram's questions go with it.
+                for old_q in s.exec(select(Item).where(Item.type == "diagram_q",
+                                                       Item.status == "active")):  # fmt: skip
+                    if old_q.payload.get("diagram_item") == original.id:
+                        old_q.status = "flagged"
+                        s.add(old_q)
+                for q in diagram_questions(c.model, f"{key}:{item.id}"):
+                    qi = Item(
+                        section_id=original.section_id,
+                        chunk_id=original.chunk_id,
+                        parent_id=original.parent_id,
+                        type="diagram_q",
+                        payload={**q, "source": payload["source"], "diagram_item": item.id},
+                        source_quote=c.model.source_quote,
+                        status="active",
+                        prompt_version=self.fix_prompt.id,
+                        model=item.model,
+                        cache_key=key,
+                    )
+                    s.add(qi)
+                    new_items.append(qi)
+            s.flush()
+            # If the lesson was already opened, the replacements become cards right away.
+            parent = s.get(Item, original.parent_id) if original.parent_id else None
+            if parent is not None and parent.opened_at is not None:
+                now = datetime.now(UTC)
+                for ni in new_items:
+                    if ni.type in CARD_TYPES:
+                        s.add(Card(item_id=ni.id or 0, due=now))
+            s.commit()
+            return len(new_items)
