@@ -1,12 +1,12 @@
 # Progress
 
-Current milestone: **M0** (not started)
+Current milestone: **M1**
 
 Status values: Not started, In progress, Done, Blocked (say why).
 
 | Milestone | Status | PR / commit | Notes |
 |---|---|---|---|
-| M0 Bootstrap | Not started | | |
+| M0 Bootstrap | Done | branch `m0-m5-v1` | Real-phone check of the LAN URL still to do by a human |
 | M1 Ingest | Not started | | |
 | M2 LLM layer + generation | Not started | | |
 | M3 Learning loop | Not started | | |
@@ -16,6 +16,21 @@ Status values: Not started, In progress, Done, Blocked (say why).
 ## Pinned versions (fill in at M0, update on upgrades)
 | Package | Version |
 |---|---|
+| python | 3.12 (`.python-version`) |
+| uv | 0.11.32 |
+| fastapi / uvicorn | 0.162.7 / 0.54.0 |
+| sqlmodel / alembic | 0.0.50 / 1.20.1 |
+| pydantic | 2.14.3 |
+| httpx | 0.28.1 |
+| pymupdf / ebooklib / beautifulsoup4 | 2.1 / 0.21 / 4.15.0 |
+| fsrs | 6.3.3 |
+| pytest / ruff / mypy | 9.2.0 / 0.17.5 / 2.4.1 |
+| node / pnpm | 22 / 10.28.0 |
+| react | 19.3.1 |
+| vite / vite-plugin-pwa | 8.3.8 / 2.0.0 |
+| tailwindcss | 4.3.5 |
+| typescript / typescript-eslint | 6.0.3 / 8.72.2 |
+| vitest / @playwright/test | 5.1.0 / 1.63.0 |
 
 ## Quality log (real book, by the human)
 | Date | Book | Check | Result | Notes |
@@ -24,7 +39,10 @@ Status values: Not started, In progress, Done, Blocked (say why).
 ## Device log
 | Date | Device | Browser / mode | Build | Session load | Notes |
 |---|---|---|---|---|---|
+| 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M0 dev | n/a | Health shown through the Vite proxy. No real phone yet. |
 
 ## Changelog (newest first)
+- 2026-11-28 — M0 Bootstrap. uv project (Python 3.12, exact pins), ruff, mypy (strict on llm/core), pytest. FastAPI app factory under `/api` with `/api/healthz`, optional shared token. Pydantic config schema with every tunable, `config.example.yaml` (DeepSeek / Claude / OpenAI, Ollama for offline). SQLModel tables for all of doc 05, first Alembic migration, auto-migrate at startup, test that models and migrations match. `web/`: React 19 + Vite + Tailwind 4 + vite-plugin-pwa (manifest, icons, service worker), strict TS, ESLint + Prettier, Vitest, Playwright Pixel 7. `make dev | test | lint | typecheck | e2e | build`. GitHub Actions CI. PR template.
+  - Demo note: `uv sync && pnpm --dir web install && make dev`, open the "Network" URL Vite prints on your phone (same Wi-Fi or Tailscale): it shows "API ok".
 - 2026-11-28 — Owner answered Q1–Q5: local first; OpenAI, Anthropic and DeepSeek keys; book-order roadmap with any lesson opened directly; v2 template order; simulated cost units.
 - 2026-11-28 — Docs split from the "BookDrill v1 — PRD & Technical Design" doc; agent rules added.

@@ -6,17 +6,21 @@ One SQLite file holds everything (SQLModel, Alembic migrations); the uploaded bo
 | Table | Key columns |
 |---|---|
 | `books` | id, title, author, format, file_path, file_hash, created_at |
-| `sections` | id, book_id, parent_id, order, title, text, char_start, char_end, enabled |
-| `chunks` | id, section_id, order, text, token_count, chunk_hash |
-| `items` | id, chunk_id, type (lesson / mcq / flashcard / open / diagram / incident), payload JSON, source_quote, status (active / flagged / rejected), prompt_version, model |
-| `cards` | id, item_id, FSRS state (stability, difficulty, due, reps, lapses, state), last_review |
-| `reviews` | id, card_id, rating (1–4), answer, correct, duration_ms, reviewed_at |
-| `jobs` | id, book_id, kind, status, progress, total, error, created_at |
-| `llm_calls` | id, job_id, role, provider, model, input_tokens, output_tokens, cost_usd, latency_ms, cache_hit, created_at |
+| `sections` | id, book_id, parent_id, position, level, title, text, char_start, char_end, ref (page or href), enabled |
+| `chunks` | id, section_id, position, text, char_start, char_end (in the section text), token_count, chunk_hash |
+| `items` | id, section_id, chunk_id (null for chapter-level items), parent_id (e.g. MCQ → lesson), type (lesson / mcq / flashcard / open / diagram / diagram_q / incident / placement), payload JSON, source_quote, status (active / flagged / rejected / failed), verify_reason, prompt_version, model, cache_key, opened_at |
+| `cards` | id, item_id, FSRS state (state, step, stability, difficulty, due), reps, lapses, last_review |
+| `reviews` | id, card_id, rating (1–4), answer, correct, duration_ms, client_id (offline sync dedupe), reviewed_at |
+| `jobs` | id, book_id, kind, status, progress, total, params JSON, spent_usd, error, created_at, finished_at |
+| `llm_calls` | id, job_id, role, provider, model, input_tokens, output_tokens, cost_usd, latency_ms, cache_hit, prompt_hash, error, created_at |
+
+The app runs `alembic upgrade head` at startup (`uv run bookdrill migrate` does it by hand).
 
 Every schema change is an Alembic migration; never edit a released migration.
 
 ## REST API (FastAPI, JSON)
+Every path below is under `/api` (e.g. `POST /api/books`), so one proxy rule serves the web app. `GET /api/healthz` is always open.
+
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/books` | Upload file, parse, return detected TOC |

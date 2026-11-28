@@ -21,3 +21,10 @@ Append one row per decision; humans review these at each milestone.
 | 2026-11-28 | Phone UI budgets beyond "< 2 s session load" | 44 px tap targets, no horizontal scroll at 360 px, reduced-motion respected (06). | docs |
 | 2026-11-28 | What happens when you open a lesson out of book order (Q3)? | Its questions get cards and enter FSRS like any other; the daily new lesson skips lessons already opened. | docs |
 | 2026-11-28 | Which v2 templates first (Q4)? | Replication and failover, partitioning and hot keys, transactions and isolation, queues and backpressure, caching; rate limiting deferred (DDIA barely covers it). | docs |
+| 2026-11-28 | Path prefix for the REST API | Every route lives under `/api`; Vite proxies `/api` in dev, nginx in Docker. Doc 05 updated. | M0 |
+| 2026-11-28 | `order` is an SQL keyword | Columns are named `position`. Extra columns needed by later milestones (offsets, parent item, cache key, offline client id) are in the first migration. Doc 05 updated. | M0 |
+| 2026-11-28 | Missing API key at startup | Not fatal: reported by provider health and refused at estimate/job time, so `make dev` runs with no keys. Doc 03 updated. | M0 |
+| 2026-11-28 | TypeScript version | 6.0.3: typescript-eslint 8.72 does not support 7.x yet. | M0 |
+| 2026-11-28 | How to keep pins at least two weeks old | `[tool.uv] exclude-newer` in pyproject and `minimumReleaseAge` in `web/pnpm-workspace.yaml`. | M0 |
+| 2026-11-28 | Client routing | A 20-line hash router (`#/book/3`) instead of a router dependency; works from any static host. | M0 |
+| 2026-11-28 | e2e backend | `tests/e2e_server.py` starts the API on a temp dir with the fake provider; Playwright starts it and Vite. | M0 |
