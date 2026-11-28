@@ -1,0 +1,42 @@
+{
+  "responses": [
+    {
+      "status": 429,
+      "headers": {
+        "retry-after": "0"
+      },
+      "json": {
+        "type": "error",
+        "error": {
+          "type": "rate_limit_error",
+          "message": "Rate limited"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "json": {
+        "id": "msg_test",
+        "type": "message",
+        "role": "assistant",
+        "model": "test-model",
+        "content": [
+          {
+            "type": "tool_use",
+            "id": "toolu_test",
+            "name": "Answer",
+            "input": {
+              "answer": "Leader",
+              "confidence": 0.9
+            }
+          }
+        ],
+        "stop_reason": "tool_use",
+        "usage": {
+          "input_tokens": 42,
+          "output_tokens": 7
+        }
+      }
+    }
+  ]
+}

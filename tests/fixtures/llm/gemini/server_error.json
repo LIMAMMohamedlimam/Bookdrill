@@ -1,0 +1,39 @@
+{
+  "responses": [
+    {
+      "status": 503,
+      "json": {
+        "error": {
+          "code": 503,
+          "message": "Unavailable",
+          "status": "UNAVAILABLE"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "json": {
+        "candidates": [
+          {
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "{\"answer\": \"Leader\", \"confidence\": 0.9}"
+                }
+              ]
+            },
+            "finishReason": "STOP",
+            "index": 0
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 42,
+          "candidatesTokenCount": 7,
+          "totalTokenCount": 49
+        },
+        "modelVersion": "test-model"
+      }
+    }
+  ]
+}

@@ -16,6 +16,7 @@ CI must be deterministic and run without API keys.
 ## Recorded LLM fixtures
 - Stored in `tests/fixtures/llm/<adapter>/<case>.json` as request hash → raw response.
 - Record with `RECORD_LLM=1` against a real provider; commit only responses generated from fixture text.
+- The first set was written by hand to each provider's documented response format (no keys in the build sandbox); re-record when keys are available.
 - A test that finds no recording fails loudly; it never falls through to the network.
 
 ## Fixture books

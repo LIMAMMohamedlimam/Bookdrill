@@ -1,0 +1,38 @@
+{
+  "responses": [
+    {
+      "status": 429,
+      "headers": {
+        "retry-after": "0"
+      },
+      "json": {
+        "error": {
+          "message": "Rate limit"
+        }
+      }
+    },
+    {
+      "status": 200,
+      "json": {
+        "id": "chatcmpl-test",
+        "object": "chat.completion",
+        "model": "test-model",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "{\"answer\": \"Leader\", \"confidence\": 0.9}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 42,
+          "completion_tokens": 7,
+          "total_tokens": 49
+        }
+      }
+    }
+  ]
+}

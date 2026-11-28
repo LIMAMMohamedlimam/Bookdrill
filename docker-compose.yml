@@ -1,0 +1,30 @@
+# Laptop or small VPS: `cp config.example.yaml config.yaml`, set keys in .env, `docker compose up -d`.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    environment:
+      - ANTHROPIC_API_KEY
+      - OPENAI_API_KEY
+      - DEEPSEEK_API_KEY
+      - GEMINI_API_KEY
+      - OPENROUTER_API_KEY
+      - BOOKDRILL_TOKEN
+      - LOG_LEVEL
+    volumes:
+      - ./data:/data
+      - ./config.yaml:/app/config.yaml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # reach Ollama on the host
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    ports:
+      - "${BOOKDRILL_PORT:-8080}:80"
+    depends_on:
+      - api
+    restart: unless-stopped

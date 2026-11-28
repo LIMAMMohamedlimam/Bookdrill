@@ -1,0 +1,14 @@
+{
+  "responses": [
+    {
+      "status": 200,
+      "json": {
+        "models": [
+          {
+            "name": "models/test-model"
+          }
+        ]
+      }
+    }
+  ]
+}
