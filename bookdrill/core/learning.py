@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlmodel import Session, col, func, select
 from sqlmodel.sql.expression import SelectOfScalar
 
@@ -78,12 +79,17 @@ def children(session: Session, lesson_id: int) -> list[Item]:
 
 
 def ensure_card(session: Session, item: Item, now: datetime) -> Card:
-    card = session.exec(select(Card).where(Card.item_id == item.id)).first()
-    if card is None:
-        card = Card(item_id=item.id or 0, due=now)
-        session.add(card)
-        session.flush()
-    return card
+    """The item's card, created (due now) if it has none.
+
+    Atomic: two requests at once (React runs effects twice in development) both get
+    the same card instead of one failing on the unique item_id.
+    """
+    session.execute(
+        sqlite_insert(Card)
+        .values(item_id=item.id, due=now, state=1, step=0, reps=0, lapses=0)
+        .on_conflict_do_nothing(index_elements=["item_id"])
+    )
+    return session.exec(select(Card).where(Card.item_id == item.id)).one()
 
 
 def unlock_incidents(session: Session, lesson: Item, now: datetime) -> list[Card]:
