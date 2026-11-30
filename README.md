@@ -22,6 +22,8 @@ make dev        # API on :8000, web on :5173 (prints a LAN URL for your phone)
 make test       # Python + web unit tests;  make e2e for Playwright
 ```
 
+Only a DeepSeek key? `cp config.deepseek.yaml config.yaml` (all three roles on `deepseek-chat`, about $0.50 for a 600-page book).
+
 No keys yet? Point every role at a provider with `adapter: fake` in config.yaml to click through the app with generated placeholder content.
 
 Then: Library → upload a book → fix the table of contents → Estimate cost → Start generating → Today.

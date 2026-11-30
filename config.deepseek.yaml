@@ -1,0 +1,20 @@
+# BookDrill with only a DeepSeek key. Copy to config.yaml and set DEEPSEEK_API_KEY.
+# The same model writes and checks items; see docs/03-llm-layer.md for the trade-off.
+
+providers:
+  deepseek:
+    adapter: openai_compat
+    base_url: https://api.deepseek.com/v1
+    api_key_env: DEEPSEEK_API_KEY
+    json_mode: object
+
+roles:
+  generate: { provider: deepseek, model: "deepseek-chat", temperature: 0.4, max_tokens: 6000 }
+  verify:   { provider: deepseek, model: "deepseek-chat", temperature: 0, max_tokens: 3000 }
+  grade:    { provider: deepseek, model: "deepseek-chat", temperature: 0, max_tokens: 2000 }
+  fallback: []
+
+pricing:
+  "deepseek-chat": { input: 0.28, output: 0.42 }
+
+jobs: { spend_cap_usd: 3.0, concurrency: 4 }

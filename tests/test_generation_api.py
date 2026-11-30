@@ -181,3 +181,35 @@ def test_providers_health(client: TestClient) -> None:
     health = {h["name"]: h for h in client.get("/api/providers/health").json()}
     assert health["fake"]["ok"] and set(health["fake"]["roles"]) == {"generate", "verify", "grade"}
     assert health["fake2"]["roles"] == ["fallback"]
+
+
+def test_a_crashing_chunk_fails_alone(
+    tmp_path: Path,
+    config: AppConfig,
+    fakes: dict[str, FakeProvider],
+    fixture_files: dict[str, Path],
+) -> None:
+    app = _app_without_worker(tmp_path, config, fakes)
+    state = app.state.bookdrill
+    with TestClient(app) as c:
+        book = _book(c, fixture_files)
+        job_id = c.post(f"/api/books/{book['id']}/generate", json={}).json()["id"]
+
+    real = state.pipeline.process_chunk
+    calls: list[int] = []
+
+    async def crash_once(chunk_id: int, job: int | None = None):
+        calls.append(chunk_id)
+        if len(calls) == 2:
+            raise KeyError("diagram")
+        return await real(chunk_id, job)
+
+    state.pipeline.process_chunk = crash_once
+    asyncio.run(state.runner.run_job(job_id))
+    with Session(state.engine) as s:
+        job = s.get(Job, job_id)
+        assert job is not None and job.status == "done"
+        assert job.params["stats"]["failed"] == 1
+        assert "KeyError" in (job.error or "") and "TaskGroup" not in (job.error or "")
+        lessons = s.exec(select(func.count()).select_from(Item).where(Item.type == "lesson")).one()
+    assert lessons == 4  # the other chunks were stored

@@ -4,6 +4,7 @@ import json
 import re
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, col, select
@@ -188,3 +189,21 @@ async def test_invalid_json_twice_fails_the_chunk_only(
     outcome = await pipeline.process_chunk(chunk.id)  # type: ignore[arg-type]
     assert outcome.status == "failed" and "Invalid JSON after one retry" in (outcome.error or "")
     assert _items(app, chunk.id) == []  # type: ignore[arg-type]
+
+
+async def test_diagram_marked_fix_is_repaired(
+    client: TestClient, app: Any, fixture_files: dict[str, Path], fakes: dict[str, FakeProvider]
+) -> None:
+    # Regression: a "fix" verdict on the diagram crashed the chunk with KeyError: 'diagram'.
+    pipeline, chunk, _ = _setup(client, app, fixture_files)
+    fakes["fake"].script = [
+        fakes["fake"].auto,
+        _verify({"diagram-1": ("fix", "arrow is backwards")}),
+    ]
+    outcome = await pipeline.process_chunk(chunk.id)  # type: ignore[arg-type]
+    assert outcome.status == "stored", outcome.error
+    items = _items(app, chunk.id)  # type: ignore[arg-type]
+    diagram = next(i for i in items if i.type == "diagram")
+    assert diagram.status == "active"
+    assert diagram.payload["verify"] == {"first": "fix", "final": "pass"}
+    assert any(i.type == "diagram_q" for i in items)
