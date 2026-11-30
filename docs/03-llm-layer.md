@@ -57,6 +57,8 @@ pricing:  # USD per 1M tokens, used for estimates and the cost log
 ```
 These are the providers the owner has keys for (OpenAI, Anthropic, DeepSeek); `local` (Ollama) stays defined for offline use. Point every role at `local` to keep everything on the laptop.
 
+`config.deepseek.yaml` runs every role on DeepSeek alone. The same model then writes and checks items, which is a weaker check than the PRD's separate verifier; the code-level source-quote check still applies, and the Stats flag rate shows whether it matters.
+
 Config is validated with Pydantic at startup; an unknown key, an unknown provider or a role pointing at a missing provider fails fast with a message naming the key. A missing API key env var does not stop the app: `/api/providers/health` reports it, and an estimate or job that needs that provider is refused with a message naming the variable.
 
 ### Provider options

@@ -116,10 +116,19 @@ def _from_fixed(fixed: Any, c: Candidate) -> BaseModel | None:
         "mcq": "mcq",
         "flashcard": "flashcard",
         "open": "open_question",
+        "diagram": "diagram",
     }
+    expected_types: dict[str, type[BaseModel]] = {
+        "lesson": Lesson,
+        "mcq": MCQ,
+        "flashcard": Flashcard,
+        "open": OpenPrompt,
+        "diagram": DiagramSpec,
+    }
+    if c.type not in field_name:
+        return None
     value: BaseModel | None = getattr(fixed, field_name[c.type], None)
-    expected = {"lesson": Lesson, "mcq": MCQ, "flashcard": Flashcard, "open": OpenPrompt}[c.type]
-    return value if isinstance(value, expected) else None
+    return value if isinstance(value, expected_types[c.type]) else None
 
 
 class Pipeline:

@@ -28,6 +28,13 @@ POLL_S = 2.0  # how often the idle worker looks for jobs
 ACTIVE = ("pending", "running")
 
 
+def _crash(exc: BaseException) -> str:
+    """A short, readable error for the UI (full traceback goes to the log)."""
+    while isinstance(exc, BaseExceptionGroup) and exc.exceptions:
+        exc = exc.exceptions[0]  # show the real error, not "unhandled errors in a TaskGroup"
+    return f"Internal error ({type(exc).__name__}: {exc}). See the server log."
+
+
 @dataclass
 class _RunState:
     spent: float
@@ -83,7 +90,7 @@ class JobRunner:
                 raise
             except Exception as exc:  # a bug must not kill the worker
                 log.exception("job %s crashed", job_id)
-                self._finish(job_id, "failed", f"Internal error: {exc}")
+                self._finish(job_id, "failed", _crash(exc))
 
     def _finish(self, job_id: int, status: str, error: str | None = None) -> None:
         with Session(self.engine) as s:
@@ -103,7 +110,11 @@ class JobRunner:
             job.status = "running"
             s.add(job)
             s.commit()
-        outcome = await regenerate(self.pipeline, self.incidents, item_id, reason, job_id)
+        try:
+            outcome = await regenerate(self.pipeline, self.incidents, item_id, reason, job_id)
+        except Exception as exc:
+            log.exception("regenerating item %s crashed", item_id)
+            outcome = ChunkOutcome("failed", error=_crash(exc))
         stats = {"failed": 0, "stored": 0, "passed_first": 0, "checked": 0, "items": 0}
         errors: list[str] = []
         self._record(job_id, outcome, stats, errors, outcome.cost_usd)
@@ -163,7 +174,12 @@ class JobRunner:
                         state.stop = f"Spend cap of ${cap:.2f} reached; the rest was not generated."
                         return
                     state.spent += expected  # reserve it while the chunk runs
-                outcome = await self.pipeline.process_chunk(chunk_id, job_id)
+                try:
+                    outcome = await self.pipeline.process_chunk(chunk_id, job_id)
+                except Exception as exc:  # a bug in one chunk must not sink the whole job
+                    log.exception("chunk %s crashed", chunk_id)
+                    # Keep the reservation: its calls were logged to llm_calls, not returned here.
+                    outcome = ChunkOutcome("failed", expected, error=_crash(exc))
                 async with lock:
                     state.spent += outcome.cost_usd - expected
                     self._record(job_id, outcome, stats, errors, state.spent)
@@ -182,7 +198,11 @@ class JobRunner:
             if state.spent + expected > cap:
                 state.stop = f"Spend cap of ${cap:.2f} reached; the rest was not generated."
                 break
-            outcome = await self.incidents.process_chapter(chapter_id, job_id)
+            try:
+                outcome = await self.incidents.process_chapter(chapter_id, job_id)
+            except Exception as exc:
+                log.exception("incident for chapter %s crashed", chapter_id)
+                outcome = ChunkOutcome("failed", expected, error=_crash(exc))
             state.spent += outcome.cost_usd
             self._record(job_id, outcome, stats, errors, state.spent)
 

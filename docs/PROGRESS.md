@@ -19,7 +19,7 @@ Everything below passes with the fake provider in tests; the human column is wha
 | Criterion | Automated | Still to do by a human |
 |---|---|---|
 | Upload EPUB → TOC → generate chapter 5 → lesson and quiz playable on phone | Fixture book, e2e on Pixel 7 emulation | Run on DDIA with real keys; play on a real Android phone |
-| Same pipeline on OpenAI, Anthropic and local Ollama, config only | Adapter contract suite (30 cases) on recorded responses | Real calls: `uv run bookdrill providers health`, then generate one chapter per provider |
+| Same pipeline on OpenAI, Anthropic and local Ollama, config only | Adapter contract suite (30 cases) on recorded responses; real DeepSeek run on the fixture book (2026-11-30) | Real calls to OpenAI, Anthropic, Ollama: `uv run bookdrill providers health`, then generate one chapter per provider |
 | Every question has a source link to the exact passage | `test_source_points_at_the_exact_passage`, e2e | — |
 | Re-running an unchanged section makes zero LLM calls | `test_second_run_makes_zero_calls`, `test_generate_job_runs_and_rerun_makes_zero_calls` | — |
 | Wrong answer back within 1 day; "Easy" pushes it out several days | `test_wrong_answer_soon_easy_answer_later` | — |
@@ -61,6 +61,7 @@ Everything below passes with the fake provider in tests; the human column is wha
 | 2026-11-28 | Playwright Pixel 7 emulation | Chromium headless | M0 dev | n/a | Health shown through the Vite proxy. No real phone yet. |
 
 ## Changelog (newest first)
+- 2026-11-30 — Fix: a `fix` verdict on a diagram crashed its chunk (`KeyError: 'diagram'`: the fix step's type tables were missing `diagram`), and the job runner let that one crash fail the whole job ("unhandled errors in a TaskGroup"). The fix step now handles diagrams; a chunk, incident or regeneration that raises is recorded as one failed step with a readable error and the job carries on. First real-provider run: DeepSeek (`deepseek-chat` for all roles) on the fixture book, 3 jobs, all done, ~$0.02 each, 97% first-pass. Added `config.deepseek.yaml`.
 - 2026-11-28 — Fix: creating a review card is now atomic (`INSERT … ON CONFLICT DO NOTHING`). Two simultaneous `POST /api/incidents/{id}/play` calls (React StrictMode runs effects twice in dev) raced and one failed with a 500, which broke the incident e2e test in CI. Regression test: `tests/test_concurrency.py`.
 - 2026-11-28 — M5 Harden. Flag any item (hidden at once) with optional background regeneration (question: fix + verify from its chunk; lesson: whole chunk; incident: whole chapter). Placement quiz per chapter from existing MCQs; aced lessons skipped, un-skip from the roadmap. LLM grading of explain-why answers (`prompts/grade.md`) with feedback and a suggested rating. Stats endpoint and screen (streak, due, retention, lessons, flag rate, first-pass rate, spend). Offline: Today kept in localStorage and served network-first by the service worker; answers queue offline and sync on reconnect. Docker Compose (api + nginx web), `.env.example`, CI job that builds and smoke-tests the images. e2e tests now reset the server per test.
   - Demo note: `cp config.example.yaml config.yaml`, put keys in `.env`, `docker compose up -d`, open http://<host>:8080 on the phone. Try airplane mode during reviews: answers sync when you reconnect.
